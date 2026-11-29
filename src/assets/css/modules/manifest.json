@@ -1,8 +1,8 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "full": {
-    "bytes": 285872,
-    "minBytes": 219320
+    "bytes": 287164,
+    "minBytes": 220426
   },
   "modules": [
     {
@@ -12,8 +12,8 @@
       "file": "rendit-core",
       "required": true,
       "classes": [],
-      "bytes": 45531,
-      "minBytes": 29777
+      "bytes": 46823,
+      "minBytes": 30883
     },
     {
       "id": "layout",

@@ -10,13 +10,25 @@
 // Кнопки контента закрывают окно хуком useModalClose(), как обычно.
 
 import { type ReactNode, useRef } from "react";
-import { Modal, type ModalHandle, type ModalPosition } from "./index";
+import {
+  Modal,
+  type ModalBackdrop,
+  type ModalClose,
+  type ModalHandle,
+  type ModalPosition,
+  type ModalTone,
+} from "./index";
 
 export function ModalTrigger({
   title,
   subtitle,
   position = "center",
   phone,
+  backdrop,
+  dim,
+  tone,
+  blur,
+  close,
   button = "Открыть",
   buttonClassName = "",
   children,
@@ -25,6 +37,16 @@ export function ModalTrigger({
   subtitle?: ReactNode;
   position?: ModalPosition;
   phone?: ModalPosition;
+  /** затемнение фона: blur, dim (без размытия) или none */
+  backdrop?: ModalBackdrop;
+  /** процент фона в режиме dim, 0–100 */
+  dim?: number;
+  /** тон фона в режиме dim: theme, dark или light */
+  tone?: ModalTone;
+  /** сила размытия в режиме blur, px */
+  blur?: number;
+  /** закрытие: slide, fade или none */
+  close?: ModalClose;
   /** подпись или содержимое кнопки */
   button?: ReactNode;
   /** классы кнопки: форма, цвет, размер — как у обычной кнопки */
@@ -48,6 +70,11 @@ export function ModalTrigger({
         subtitle={subtitle}
         position={position}
         phone={phone}
+        backdrop={backdrop}
+        dim={dim}
+        tone={tone}
+        blur={blur}
+        close={close}
       >
         {children}
       </Modal>

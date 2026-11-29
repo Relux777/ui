@@ -10,12 +10,17 @@
 // Открыть и закрыть — через ref (open, close). Сменилась страница — окно закрывается само.
 // inline — окно внутри родительской рамки (превью в конструкторе): без верхнего слоя, зато со своей
 // подложкой (затемнение + размытие, как у настоящего ::backdrop), клик по ней закрывает окно.
+// Затемнение фона — пропсом backdrop: blur (по умолчанию: затемнение + размытие), dim (только фон
+// без размытия — легче на телефонах; процент в dim, тон в tone: theme/dark/light) или none (без фона).
+// Сила размытия в режиме blur — пропсом blur (px).
+// Закрытие — пропсом close: slide (уезжает, по умолчанию), fade (гаснет на месте) или none (мгновенно).
 // Содержимое — обычный ReactNode, файлы рядом: content/content_N.tsx. Кнопкам контента не нужны пропсы:
 // хук useModalClose() возвращает close окна, в котором лежит контент.
 
 import { X } from "@boxicons/react/X";
 import { usePathname } from "next/navigation";
 import {
+  type CSSProperties,
   createContext,
   type PointerEvent,
   type ReactNode,
@@ -31,6 +36,19 @@ import {
 
 export type ModalHandle = { open: () => void; close: () => void };
 export type ModalPosition = "center" | "right" | "left" | "bottom";
+/** затемнение фона: blur — затемнение + размытие, dim — только фон без размытия, none — без фона */
+export type ModalBackdrop = "blur" | "dim" | "none";
+/** тон фона в режиме dim: theme — по теме, dark — чёрный, light — белый */
+export type ModalTone = "theme" | "dark" | "light";
+/** закрытие: slide — уезжает, fade — гаснет на месте, none — мгновенно */
+export type ModalClose = "slide" | "fade" | "none";
+
+// цвет подложки inline-превью в режиме dim: theme — по теме, dark — чёрный, light — белый
+function dimColor(dim: number, tone: ModalTone) {
+  if (tone === "dark") return `rgb(0 0 0 / ${dim}%)`;
+  if (tone === "light") return `rgb(255 255 255 / ${dim}%)`;
+  return `color-mix(in oklab, var(--background) ${dim}%, transparent)`;
+}
 
 // close текущего окна для контента; вне окна — пустое действие
 const ModalCloseContext = createContext<ModalHandle["close"]>(() => {});
@@ -52,6 +70,20 @@ type Props = {
   position?: ModalPosition;
   /** позиция на телефоне; по умолчанию bottom — лист со смахиванием */
   phone?: ModalPosition;
+  /**
+   * затемнение фона: blur (по умолчанию) — затемнение и размытие страницы;
+   * dim — только фон темы без размытия (легче на слабых телефонах, как bg-background/80);
+   * none — без затемнения.
+   */
+  backdrop?: ModalBackdrop;
+  /** процент фона в режиме dim, 0–100 (по умолчанию 80) */
+  dim?: number;
+  /** тон фона в режиме dim: theme — по теме (по умолчанию), dark — чёрный, light — белый */
+  tone?: ModalTone;
+  /** сила размытия в режиме blur, px (по умолчанию 8) */
+  blur?: number;
+  /** закрытие: slide (по умолчанию) — уезжает; fade — гаснет на месте; none — мгновенно */
+  close?: ModalClose;
   /** классы окна: например, своя ширина, радиус или фон (bg-primary) */
   className?: string;
   /** окно внутри родительской рамки — для превью в документации */
@@ -74,6 +106,11 @@ export function Modal({
   subtitle,
   position = "center",
   phone = "bottom",
+  backdrop = "blur",
+  dim = 80,
+  tone = "theme",
+  blur = 8,
+  close: closeMode = "slide",
   className = "",
   inline = false,
   children,
@@ -216,14 +253,22 @@ export function Modal({
   return (
     <>
       {/* подложка inline-окна: в настоящем окне её рисует ::backdrop, в превью — этот слой;
-          клик по нему (мимо окна) закрывает. Пока окно закрыто — слой прозрачный и не ловит мышь */}
+          клик по нему (мимо окна) закрывает. Пока окно закрыто — слой прозрачный и не ловит мышь.
+          Затемнение то же, что выбрано пропсами backdrop/dim/tone; проценты динамические — стилем. */}
       {inline && (
         <div
           aria-hidden="true"
           data-modal-backdrop
           data-open={inlineOpen || undefined}
           onClick={close}
-          className="absolute inset-0 bg-black/28 backdrop-blur-8 opacity-0 pointer-events-none transition-opacity duration-300 data-open:opacity-100 data-open:pointer-events-auto"
+          style={
+            backdrop === "dim"
+              ? { backgroundColor: dimColor(dim, tone) }
+              : undefined
+          }
+          className={`absolute inset-0 opacity-0 pointer-events-none transition-opacity duration-300 data-open:opacity-100 data-open:pointer-events-auto ${
+            backdrop === "blur" ? "bg-black/28 backdrop-blur-8" : ""
+          }`}
         />
       )}
       {/* клик мимо окна (по затемнению) приходит самому <dialog> — закрываем; с клавиатуры закрывает Esc */}
@@ -234,8 +279,17 @@ export function Modal({
         aria-labelledby={titleId}
         data-pos={position}
         data-phone={phone}
+        data-backdrop={backdrop}
+        data-tone={tone}
+        data-close={closeMode}
         data-inline={inline || undefined}
         open={inline ? inlineOpen || undefined : undefined}
+        style={
+          {
+            "--modal-dim": `${dim}%`,
+            "--modal-blur": `${blur}px`,
+          } as CSSProperties
+        }
         className={`modal ${className}`}
         onPointerDown={(e) => {
           downOnBackdrop.current = e.target === e.currentTarget;

@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.8.0 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
+/*! RenDit UI v0.9.0 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -1150,6 +1150,40 @@
     position: absolute;
     width: min(480px, 100% - 16px);
     max-height: calc(100% - 16px);
+  }
+  .modal[open]::backdrop {
+    backdrop-filter: blur(calc(var(--modal-blur, 8px) * (1 - var(--sheet-drag, 0))));
+  }
+  .modal[data-backdrop=dim]::backdrop {
+    background: color-mix(in oklab, var(--background) var(--modal-dim, 80%), transparent);
+    backdrop-filter: none;
+    opacity: 0;
+    transition: opacity 0.35s ease, display 0.35s allow-discrete, overlay 0.35s allow-discrete;
+  }
+  .modal[data-backdrop=dim][data-tone=dark]::backdrop {
+    background: rgb(0, 0, 0, var(--modal-dim, 80%));
+  }
+  .modal[data-backdrop=dim][data-tone=light]::backdrop {
+    background: rgb(255, 255, 255, var(--modal-dim, 80%));
+  }
+  .modal[data-backdrop=dim][open]::backdrop {
+    opacity: calc(1 - var(--sheet-drag, 0));
+  }
+  .modal[data-backdrop=none]::backdrop, .modal[data-backdrop=none][open]::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+    opacity: 0;
+  }
+  .modal:not([open]) {
+    transition: translate 0.4s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.22s ease, display 0.4s allow-discrete, overlay 0.4s allow-discrete;
+  }
+  .modal[data-close=fade]:not([open]) {
+    translate: 0 0;
+    opacity: 0;
+    transition: opacity 0.22s ease, display 0.22s allow-discrete, overlay 0.22s allow-discrete;
+  }
+  .modal[data-close=none]:not([open]) {
+    transition: none;
   }
   .modal::backdrop {
     transition: background-color 0.35s ease, display 0.35s allow-discrete, overlay 0.35s allow-discrete;

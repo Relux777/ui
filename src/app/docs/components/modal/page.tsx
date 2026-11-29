@@ -33,6 +33,7 @@ const TOC: TocItem[] = [
   { id: "sides", title: "Справа и слева" },
   { id: "bottom", title: "Снизу" },
   { id: "phone", title: "Телефон" },
+  { id: "backdrop", title: "Затемнение и закрытие" },
   { id: "props", title: "Свойства" },
 ];
 
@@ -443,6 +444,148 @@ export default function Page() {
       </Part>
 
       <Part
+        id="backdrop"
+        title="Затемнение и закрытие"
+        lead={
+          <>
+            Фон под окном — пропсом <Code>backdrop</Code>: <Code>blur</Code> (по
+            умолчанию) затемняет и размывает страницу, <Code>dim</Code> — только
+            плотный фон без размытия (процент в <Code>dim</Code>, тон в{" "}
+            <Code>tone</Code>: по теме, чёрный или белый), <Code>none</Code> —
+            без фона. Уход — пропсом <Code>close</Code>: <Code>slide</Code>{" "}
+            уезжает мягкой кривой без отскока, <Code>fade</Code> гаснет на
+            месте, <Code>none</Code> закрывается мгновенно.
+          </>
+        }
+      >
+        <Table
+          head={["Что", "Значения", "Когда брать"]}
+          rows={[
+            [
+              "backdrop",
+              "blur · dim · none",
+              "dim и none легче на слабых телефонах: размытие экрана не пересчитывается на каждом кадре",
+            ],
+            [
+              "dim",
+              "0–100, по умолчанию 80",
+              "плотность фона в режиме dim: 80 — как bg-background/80",
+            ],
+            [
+              "tone",
+              "theme · dark · light",
+              "theme — фон темы (на светлой светлит, на тёмной темнит), dark — чёрный, light — белый",
+            ],
+            [
+              "blur",
+              "4 · 8 · 12 · 16, по умолчанию 8",
+              "сила размытия в режиме blur: больше — красивее и дороже",
+            ],
+            [
+              "close",
+              "slide · fade · none",
+              "fade — плавно и дешевле (меняется только прозрачность), none — самый быстрый уход",
+            ],
+          ]}
+        />
+        <Example
+          title='backdrop="dim" dim={80} — фон без размытия'
+          code={`<Modal
+  ref={ref}
+  title="Удалить файл?"
+  position="center"
+  phone="bottom"
+  backdrop="dim"
+  dim={80}
+>
+  <Content1 />
+</Modal>`}
+        >
+          <ModalDemo
+            title="Удалить файл?"
+            button="Фон без размытия"
+            backdrop="dim"
+            dim={80}
+          >
+            <Content1 />
+          </ModalDemo>
+        </Example>
+        <Example
+          title='backdrop="dim" tone="dark" dim={55} — тёмный фон'
+          code={`<Modal
+  ref={ref}
+  title="Удалить файл?"
+  backdrop="dim"
+  tone="dark"
+  dim={55}
+>
+  <Content1 />
+</Modal>`}
+        >
+          <ModalDemo
+            title="Удалить файл?"
+            button="Тёмный фон"
+            backdrop="dim"
+            tone="dark"
+            dim={55}
+          >
+            <Content1 />
+          </ModalDemo>
+        </Example>
+        <Example
+          title='backdrop="dim" tone="light" dim={70} — светлый фон'
+          code={`<Modal
+  ref={ref}
+  title="Удалить файл?"
+  backdrop="dim"
+  tone="light"
+  dim={70}
+>
+  <Content1 />
+</Modal>`}
+        >
+          <ModalDemo
+            title="Удалить файл?"
+            button="Светлый фон"
+            backdrop="dim"
+            tone="light"
+            dim={70}
+          >
+            <Content1 />
+          </ModalDemo>
+        </Example>
+        <Example
+          title='close="fade" — гаснет на месте'
+          code={`<Modal
+  ref={ref}
+  title="Удалить файл?"
+  backdrop="dim"
+  close="fade"
+>
+  <Content1 />
+</Modal>`}
+        >
+          <ModalDemo
+            title="Удалить файл?"
+            button="Растворение"
+            backdrop="dim"
+            close="fade"
+          >
+            <Content1 />
+          </ModalDemo>
+        </Example>
+        <Callout tone="tip">
+          Три готовых набора — в конструкторе: «Красиво» (размытие + уезжает),
+          «Сбалансировано» (фон без размытия + растворение) и «Максимум» (без
+          фона и без анимации). Размытие целого экрана — самый дорогой слой на
+          телефоне: прокрутка под окном заставляет пересчитывать фильтр каждый
+          кадр. <Code>dim</Code> выключает фильтр совсем, <Code>none</Code> не
+          рисует и фон. Закрытие по умолчанию идёт мягкой кривой 0.4 с — без
+          отскока пружины, чтобы уход не «дёргал».
+        </Callout>
+      </Part>
+
+      <Part
         id="props"
         title="Свойства"
         lead={
@@ -468,6 +611,31 @@ export default function Page() {
               "phone",
               '"center" | "right" | "left" | "bottom"',
               "позиция на телефоне (по умолчанию bottom, смахивается)",
+            ],
+            [
+              "backdrop",
+              '"blur" | "dim" | "none"',
+              "затемнение фона: blur — затемнение и размытие, dim — только фон без размытия, none — без фона",
+            ],
+            [
+              "dim",
+              "number, 0–100",
+              "процент фона в режиме dim (по умолчанию 80, как bg-background/80)",
+            ],
+            [
+              "tone",
+              '"theme" | "dark" | "light"',
+              "тон фона в режиме dim: по теме (по умолчанию), чёрный или белый",
+            ],
+            [
+              "blur",
+              "number, px",
+              "сила размытия в режиме blur (по умолчанию 8)",
+            ],
+            [
+              "close",
+              '"slide" | "fade" | "none"',
+              "закрытие: slide — уезжает, fade — гаснет на месте, none — мгновенно",
             ],
             [
               "className",

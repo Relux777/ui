@@ -108,6 +108,9 @@ src/components/NavBar      нижнее меню «Жидкое стекло»: 
 src/components/DocsTabs    вкладки справки (tabs.ts — данные и выбор по адресу, под тестом)
 src/components/ui/Sheet       окно-лист на <dialog> (.sheet): смахивание, размытие под листом, тень под верхом при прокрутке
 src/components/ui/Modal      модальное окно на <dialog> (.modal в _sheet.scss): позиции center/right/left/bottom + phone,
+                             затемнение фона — backdrop blur (по умолчанию, сила в blur) / dim (плотный фон без
+                             размытия: процент dim, тон tone theme/dark/light) / none,
+                             закрытие — close slide (мягкая кривая 0.4с) / fade / none,
                              содержимое — content/content_N.tsx, trigger.tsx — кнопка-открывашка (окно+кнопка в клиентском файле),
                              inline — окно в рамке для превью
 src/components/ui/QuickNav    «Быстрый переход» — только разделы страницы (элементы с data-toc), открывает openQuickNav()

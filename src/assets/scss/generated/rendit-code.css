@@ -1,4 +1,4 @@
-/*! RenDit Code v0.7.0 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.8.0 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -2188,6 +2188,9 @@
   .bg-background {
     background-color: var(--background);
   }
+  .bg-background\/20 {
+    background-color: color-mix(in oklab, var(--background) 20%, transparent);
+  }
   .bg-background\/50 {
     background-color: color-mix(in oklab, var(--background) 50%, transparent);
   }
@@ -3167,6 +3170,9 @@
   }
   .leading-1\.6 {
     line-height: 1.6;
+  }
+  .leading-18 {
+    line-height: calc(18px * var(--text-scale, 1));
   }
   .leading-20 {
     line-height: calc(20px * var(--text-scale, 1));

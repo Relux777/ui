@@ -222,6 +222,77 @@
       max-height: calc(100% - 16px);
     }
 
+    // сила размытия — --modal-blur из пропса blur (по умолчанию 8px), при смахивании тает.
+    // Стоит до правил dim/none: у тех фильтр выключен совсем.
+    &[open]::backdrop {
+      backdrop-filter: blur(
+        calc(var(--modal-blur, 8px) * (1 - var(--sheet-drag, 0)))
+      );
+    }
+
+    // ── затемнение фона: blur (по умолчанию), dim (только фон темы, без размытия), none ─────────
+    // Процент затемнения в режиме dim пишет компонент в --modal-dim (пропс dim), как bg-background/80.
+    // Тон в режиме dim — data-tone: theme (фон темы), dark (чёрный), light (белый).
+    // Размытие целого экрана — самый дорогой слой на слабых телефонах: dim не включает фильтр вовсе,
+    // затемнение рисуется цветом. При смахивании фон тает за пальцем тем же --sheet-drag.
+    &[data-backdrop="dim"]::backdrop {
+      background: color-mix(
+        in oklab,
+        var(--background) var(--modal-dim, 80%),
+        transparent
+      );
+      backdrop-filter: none;
+      opacity: 0;
+      transition:
+        opacity 0.35s ease,
+        display 0.35s allow-discrete,
+        overlay 0.35s allow-discrete;
+    }
+
+    // тон: чёрный — всегда темнит, белый — всегда светлит, theme — по теме
+    &[data-backdrop="dim"][data-tone="dark"]::backdrop {
+      background: rgb(0 0 0 / var(--modal-dim, 80%));
+    }
+
+    &[data-backdrop="dim"][data-tone="light"]::backdrop {
+      background: rgb(255 255 255 / var(--modal-dim, 80%));
+    }
+
+    &[data-backdrop="dim"][open]::backdrop {
+      opacity: calc(1 - var(--sheet-drag, 0));
+    }
+
+    // без затемнения: окно живёт в верхнем слое, фон страницы виден как есть
+    &[data-backdrop="none"]::backdrop,
+    &[data-backdrop="none"][open]::backdrop {
+      background: transparent;
+      backdrop-filter: none;
+      opacity: 0;
+    }
+
+    // ── закрытие: slide (по умолчанию), fade (гаснет на месте), none (мгновенно) ──────────────
+    // Пружина хороша при появлении, а при уходе «дёргает» — закрытие идёт мягкой кривой без отскока.
+    &:not([open]) {
+      transition:
+        translate 0.4s cubic-bezier(0.32, 0.72, 0.2, 1),
+        opacity 0.22s ease,
+        display 0.4s allow-discrete,
+        overlay 0.4s allow-discrete;
+    }
+
+    &[data-close="fade"]:not([open]) {
+      translate: 0 0;
+      opacity: 0;
+      transition:
+        opacity 0.22s ease,
+        display 0.22s allow-discrete,
+        overlay 0.22s allow-discrete;
+    }
+
+    &[data-close="none"]:not([open]) {
+      transition: none;
+    }
+
     // затемнение появляется плавно, а размытие — сразу: анимировать backdrop-filter — это заново
     // фильтровать весь экран на каждом кадре (на слабых дёргается). Цвет дешёвый — он и плавный.
     // При смахивании вниз размытие по-прежнему следует за пальцем (--sheet-drag), как у .sheet.

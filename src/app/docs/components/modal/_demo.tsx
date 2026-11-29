@@ -7,8 +7,11 @@
 import { type ReactNode, useRef } from "react";
 import {
   Modal,
+  type ModalBackdrop,
+  type ModalClose,
   type ModalHandle,
   type ModalPosition,
+  type ModalTone,
 } from "@/components/ui/Modal";
 
 const BUTTON =
@@ -17,6 +20,11 @@ const BUTTON =
 export function ModalDemo({
   position,
   phone,
+  backdrop,
+  dim,
+  tone,
+  blur,
+  close,
   title,
   subtitle,
   button,
@@ -25,6 +33,11 @@ export function ModalDemo({
 }: {
   position?: ModalPosition;
   phone?: ModalPosition;
+  backdrop?: ModalBackdrop;
+  dim?: number;
+  tone?: ModalTone;
+  blur?: number;
+  close?: ModalClose;
   title: string;
   subtitle?: ReactNode;
   button: string;
@@ -47,6 +60,11 @@ export function ModalDemo({
         subtitle={subtitle}
         position={position}
         phone={phone}
+        backdrop={backdrop}
+        dim={dim}
+        tone={tone}
+        blur={blur}
+        close={close}
       >
         {children}
       </Modal>

@@ -620,7 +620,7 @@ describe("страницы компонентов", { skip: skip ?? false }, () 
     await page.close();
   });
 
-  test("окно: позиции в конструкторе и закрытие из контента", async () => {
+  test("окно: конструктор — настоящее окно, затемнение и закрытие", async () => {
     const page = await browser.page({ width: 1440, height: 1000 });
     await page.goto("/docs/components/modal/constructor");
     await sleep(300);
@@ -629,44 +629,163 @@ describe("страницы компонентов", { skip: skip ?? false }, () 
     assert.deepEqual(
       await page.eval(`(() => {
         const d = document.querySelector('${PREVIEW} dialog');
-        return { pos: d.dataset.pos, phone: d.dataset.phone, inline: d.dataset.inline };
+        return {
+          pos: d.dataset.pos,
+          phone: d.dataset.phone,
+          backdrop: d.dataset.backdrop,
+          close: d.dataset.close,
+          inline: d.dataset.inline ?? null,
+        };
       })()`),
-      { pos: "center", phone: "bottom", inline: "true" },
-      "по умолчанию: центр, на телефоне снизу, окно в рамке",
+      {
+        pos: "center",
+        phone: "bottom",
+        backdrop: "blur",
+        close: "slide",
+        inline: null,
+      },
+      "окно по умолчанию: центр, на телефоне снизу, как настоящее (без inline)",
     );
-    // позиция «Справа» — окно у правого края рамки
+
+    // позиция «Справа» — панель у края экрана, а не рамки превью
     await page.eval(
       `[...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Справа')[0].click()`,
     );
     await page.waitFor(
       `document.querySelector('${PREVIEW} dialog')?.dataset.pos === 'right'`,
     );
-    await sleep(700); // появление окна (пружина 0.5с) доходит до конца — замер не спотыкается о scale
+    await sleep(650);
     const right = await page.eval(`(() => {
-      const d = document.querySelector('${PREVIEW} dialog');
-      const box = d.parentElement.getBoundingClientRect();
-      const r = d.getBoundingClientRect();
-      return { atRight: box.right - r.right < 16, taller: r.height > 200 };
+      const r = document.querySelector('${PREVIEW} dialog').getBoundingClientRect();
+      // справа остаётся только поле 8px (плюс полоса прокрутки, её держит scrollbar-gutter: stable)
+      return {
+        gap: innerWidth - r.right,
+        fromCenter: r.left - innerWidth / 2,
+        tall: r.height > innerHeight * 0.8,
+      };
     })()`);
-    assert.ok(right.atRight, "окно прижато к правому краю рамки");
-    assert.ok(right.taller, "панель во всю высоту рамки");
-    // на телефоне — «По центру» (второй сегмент)
-    await page.eval(
-      `[...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'По центру')[1].click()`,
+    assert.ok(
+      right.gap < 40,
+      `панель у правого края экрана: зазор ${right.gap}`,
     );
+    assert.ok(right.fromCenter > 0, "панель в правой половине экрана");
+    assert.ok(right.tall, "панель во всю высоту экрана");
+
+    // затемнение «Фон» — без размытия, плотность 80% (bg-background/80)
+    await page.eval(`${button("Фон")}.click()`);
     await page.waitFor(
-      `document.querySelector('${PREVIEW} dialog')?.dataset.phone === 'center'`,
+      `document.querySelector('${PREVIEW} dialog')?.dataset.backdrop === 'dim'`,
     );
-    // подложка как у настоящего окна: видна и ловит клик, пока окно открыто
-    const backdrop = await page.eval(`(() => {
-      const el = document.querySelector('${PREVIEW} [data-modal-backdrop]');
-      if (!el) return null;
-      const cs = getComputedStyle(el);
-      return { opacity: cs.opacity, blur: cs.backdropFilter || cs.webkitBackdropFilter };
+    await sleep(450); // ::backdrop меняется переходом 0.35 с — ждём, пока доедет
+    const dim = await page.eval(`(() => {
+      const d = document.querySelector('${PREVIEW} dialog');
+      const cs = getComputedStyle(d, '::backdrop');
+      return { filter: cs.backdropFilter, bg: cs.backgroundColor };
     })()`);
-    assert.equal(backdrop?.opacity, "1", "подложка показана");
-    assert.match(backdrop?.blur ?? "", /blur\(8px\)/, "фон под окном размыт");
-    // класс фона из поля уходит на окно: фон меняется
+    assert.equal(dim.filter, "none", "в режиме «Фон» размытия нет");
+    assert.match(dim.bg, /0\.8/, `фон 80%: ${dim.bg}`);
+
+    // «Нет» — фон прозрачный
+    await page.eval(`${button("Нет")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.backdrop === 'none'`,
+    );
+    await sleep(450);
+    const none = await page.eval(`(() => {
+      const d = document.querySelector('${PREVIEW} dialog');
+      const cs = getComputedStyle(d, '::backdrop');
+      return { filter: cs.backdropFilter, bg: cs.backgroundColor };
+    })()`);
+    assert.equal(none.filter, "none");
+    assert.equal(none.bg, "rgba(0, 0, 0, 0)");
+
+    // «Размытие» — снова фильтр
+    await page.eval(`${button("Размытие")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.backdrop === 'blur'`,
+    );
+    await sleep(450);
+    assert.match(
+      await page.eval(
+        `getComputedStyle(document.querySelector('${PREVIEW} dialog'), '::backdrop').backdropFilter`,
+      ),
+      /blur\(8px\)/,
+      "фон снова размыт",
+    );
+
+    // тон фона: тёмный — чёрный, светлый — белый, «по теме» — фон темы
+    await page.eval(`${button("Фон")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.backdrop === 'dim'`,
+    );
+    const backdropColor = () =>
+      page.eval(
+        `getComputedStyle(document.querySelector('${PREVIEW} dialog'), '::backdrop').backgroundColor`,
+      );
+    await page.eval(`${button("Тёмный")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.tone === 'dark'`,
+    );
+    await sleep(450);
+    assert.equal(await backdropColor(), "rgba(0, 0, 0, 0.8)", "тёмный фон");
+    await page.eval(`${button("Светлый")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.tone === 'light'`,
+    );
+    await sleep(450);
+    assert.equal(
+      await backdropColor(),
+      "rgba(255, 255, 255, 0.8)",
+      "светлый фон",
+    );
+    await page.eval(`${button("По теме")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.tone === 'theme'`,
+    );
+    await sleep(450);
+    const themeBg = await backdropColor();
+    assert.ok(
+      !themeBg.startsWith("rgba(0, 0, 0") &&
+        !themeBg.startsWith("rgba(255, 255, 255"),
+      `фон темы, а не чёрный/белый: ${themeBg}`,
+    );
+
+    // пресеты оптимизации: «Максимум» — без фона и без анимации, «Красиво» — обратно
+    await page.eval(`${button("Максимум")}.click()`);
+    await page.waitFor(
+      `(() => {
+        const d = document.querySelector('${PREVIEW} dialog');
+        return d?.dataset.backdrop === 'none' && d?.dataset.close === 'none';
+      })()`,
+    );
+    await page.eval(`${button("Красиво")}.click()`);
+    await page.waitFor(
+      `(() => {
+        const d = document.querySelector('${PREVIEW} dialog');
+        return d?.dataset.backdrop === 'blur' && d?.dataset.close === 'slide';
+      })()`,
+    );
+
+    // сила размытия — ползунком (12px)
+    await page.eval(`(() => {
+      const el = document.querySelector('input[aria-label="Сила размытия"]');
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      set.call(el, '2');
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog').style.getPropertyValue('--modal-blur') === '12px'`,
+    );
+    await sleep(450);
+    assert.match(
+      await page.eval(
+        `getComputedStyle(document.querySelector('${PREVIEW} dialog'), '::backdrop').backdropFilter`,
+      ),
+      /blur\(12px\)/,
+      "размытие стало сильнее",
+    );
+
+    // класс фона окна из поля уходит на окно
     const bgBefore = await page.eval(
       `getComputedStyle(document.querySelector('${PREVIEW} dialog')).backgroundColor`,
     );
@@ -683,17 +802,56 @@ describe("страницы компонентов", { skip: skip ?? false }, () 
       `getComputedStyle(document.querySelector('${PREVIEW} dialog')).backgroundColor`,
     );
     assert.notEqual(bgAfter, bgBefore, "фон окна перекрасился");
-    // клик по подложке закрывает
-    await page.eval(
-      `document.querySelector('${PREVIEW} [data-modal-backdrop]').click()`,
-    );
-    await page.waitFor(`!document.querySelector('${PREVIEW} dialog[open]')`);
-    // открыли снова и закрыли кнопкой контента
-    await page.eval(`${button("Открыть окно")}.click()`);
-    await page.waitFor(`!!document.querySelector('${PREVIEW} dialog[open]')`);
+
+    // закрытие кнопкой контента
     await page.eval(
       `[...document.querySelectorAll('${PREVIEW} dialog button')].find((b) => b.textContent.trim() === 'Отмена').click()`,
     );
+    await page.waitFor(`!document.querySelector('${PREVIEW} dialog[open]')`);
+
+    // закрытие по умолчанию — мягкая кривая 0.4 с (не пружина)
+    const slide = await page.eval(`(() => {
+      const d = document.querySelector('${PREVIEW} dialog');
+      const cs = getComputedStyle(d);
+      return { duration: cs.transitionDuration, props: cs.transitionProperty };
+    })()`);
+    assert.match(
+      slide.duration,
+      /0\.4s/,
+      `закрытие плавное: ${slide.duration}`,
+    );
+    assert.match(slide.props, /translate/, "окно уезжает при закрытии");
+
+    // «Растворение» — гаснет на месте (translate не участвует)
+    await page.eval(`${button("Растворение")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.close === 'fade'`,
+    );
+    const fade = await page.eval(
+      `getComputedStyle(document.querySelector('${PREVIEW} dialog')).transitionProperty`,
+    );
+    assert.match(fade, /opacity/, "растворение меняет прозрачность");
+    assert.ok(!fade.includes("translate"), `без сдвига: ${fade}`);
+
+    // «Мгновенно» — без анимации
+    await page.eval(`${button("Мгновенно")}.click()`);
+    await page.waitFor(
+      `document.querySelector('${PREVIEW} dialog')?.dataset.close === 'none'`,
+    );
+    const instant = await page.eval(
+      `getComputedStyle(document.querySelector('${PREVIEW} dialog')).transitionDuration`,
+    );
+    assert.equal(instant, "0s", "мгновенное закрытие без переходов");
+
+    // и окно всё ещё открывается-закрывается
+    await page.eval(`${button("Открыть окно")}.click()`);
+    await page.waitFor(`!!document.querySelector('${PREVIEW} dialog[open]')`);
+    await page.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Escape",
+      code: "Escape",
+      windowsVirtualKeyCode: 27,
+    });
     await page.waitFor(`!document.querySelector('${PREVIEW} dialog[open]')`);
     assert.deepEqual(page.errors, []);
     await page.close();
