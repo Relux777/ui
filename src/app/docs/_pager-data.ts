@@ -34,6 +34,7 @@ export const COMPONENT_PAGES: PagerPage[] = [
     title: "Конструктор окна",
     href: "/docs/components/modal/constructor",
   },
+  { title: "Liquid Glass", href: "/docs/components/liquid-glass" },
 ];
 
 export function pagerPages(nav: readonly DocsGroup[]): PagerPage[] {

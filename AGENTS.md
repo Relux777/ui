@@ -107,6 +107,9 @@ src/components/NavBar      нижнее меню «Жидкое стекло»: 
                            язык, шрифт, тема, «Быстрый переход» (только где есть разделы), сколько прочитано
 src/components/DocsTabs    вкладки справки (tabs.ts — данные и выбор по адресу, под тестом)
 src/components/ui/Sheet       окно-лист на <dialog> (.sheet): смахивание, размытие под листом, тень под верхом при прокрутке
+src/components/ui/Glass       Liquid Glass: стеклянные кнопка, сегменты, таб-бар, переключатель, меню, ползунок, карточка
+                             (.liquid-glass + классы; преломление — GlassRefraction, только Chromium; «тянучка» — .glass-indicator;
+                             страница /docs/components/liquid-glass, демо — _glass-demo.tsx)
 src/components/ui/Modal      модальное окно на <dialog> (.modal в _sheet.scss): позиции center/right/left/bottom + phone,
                              затемнение фона — backdrop blur (по умолчанию, сила в blur) / dim (плотный фон без
                              размытия: процент dim, тон tone theme/dark/light) / none,

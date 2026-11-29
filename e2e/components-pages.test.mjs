@@ -556,6 +556,22 @@ describe("страницы компонентов", { skip: skip ?? false }, () 
       })()`),
       {
         prev: "/docs/components/modal",
+        next: "/docs/components/liquid-glass",
+      },
+    );
+    // последняя страница компонентов — Liquid Glass: дальше «Обновления»
+    await page.goto("/docs/components/liquid-glass");
+    await sleep(200);
+    assert.deepEqual(
+      await page.eval(`(() => {
+        const nav = document.querySelector('nav[aria-label="Страницы справки"]');
+        return {
+          prev: nav.querySelector('a[rel=prev]').getAttribute('href'),
+          next: nav.querySelector('a[rel=next]').getAttribute('href'),
+        };
+      })()`),
+      {
+        prev: "/docs/components/modal/constructor",
         next: "/docs/releases",
       },
     );

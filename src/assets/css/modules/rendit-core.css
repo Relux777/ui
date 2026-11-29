@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.9.0 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
+/*! RenDit UI v0.10.0 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -860,6 +860,36 @@
     .liquid-glass {
       -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(1.03);
       backdrop-filter: blur(8px) saturate(150%) brightness(1.03);
+    }
+  }
+  @media (prefers-reduced-transparency: no-preference) {
+    :root:not([data-weak]) [data-glass-refract] .liquid-glass {
+      -webkit-backdrop-filter: url("#rd-glass-refract") blur(2px) saturate(185%);
+      backdrop-filter: url("#rd-glass-refract") blur(2px) saturate(185%);
+    }
+  }
+  .glass-indicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: var(--il, 0);
+    right: calc(100% - var(--ir, 0));
+    z-index: 0;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+    pointer-events: none;
+    transition: left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1), right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .glass-indicator[data-dir=right] {
+    transition: left 0.22s var(--ease-spring), right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .glass-indicator[data-dir=left] {
+    transition: left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1), right 0.22s var(--ease-spring);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-indicator {
+      transition: none;
     }
   }
 }

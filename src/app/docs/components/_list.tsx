@@ -10,6 +10,7 @@ export type ComponentItem = {
   title: string;
   text: string;
   group:
+    | "Стекло"
     | "Действия"
     | "Формы"
     | "Окна и подсказки"
@@ -27,6 +28,29 @@ const FIELD =
 const LINE = "h-8 br-full bg-foreground/10";
 
 export const COMPONENTS: ComponentItem[] = [
+  {
+    id: "liquid-glass",
+    title: "Liquid Glass",
+    text: "Стеклянные кнопки, сегменты, таб-бар, переключатели, меню, ползунок и карточки — в стиле Apple, на нашем стекле.",
+    group: "Стекло",
+    ready: true,
+    preview: (
+      <div className="flex flex-col gap-8 w-full max-w-220 p-10 br-xl bg-[linear-gradient(135deg,var(--violet-500),var(--pink-400))]">
+        <span className="liquid-glass relative flex items-center gap-2 p-3 br-full font-11 font-w-600">
+          <span className="px-10 py-4 br-full bg-surface shadow-2">День</span>
+          <span className="px-10 py-4 text-foreground-muted">Неделя</span>
+        </span>
+        <span className="flex items-center justify-between gap-10">
+          <span className="liquid-glass relative h-36 px-12 br-full grid place-items-center font-11 font-w-600">
+            Стекло
+          </span>
+          <span className="liquid-glass relative w-40 h-24 p-3 br-full">
+            <span className="block size-18 br-full bg-white shadow-2" />
+          </span>
+        </span>
+      </div>
+    ),
+  },
   {
     id: "button",
     title: "Кнопка",

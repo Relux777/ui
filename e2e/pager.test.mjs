@@ -81,13 +81,19 @@ describe("кнопки страниц", { skip: skip ?? false }, () => {
     await page.goto("/docs/components/modal/constructor");
     assert.equal(
       await page.eval(`${pager("next")}.getAttribute("href")`),
+      "/docs/components/liquid-glass",
+    );
+    await page.eval(`${pager("next")}.click()`);
+    await page.waitFor("location.pathname === '/docs/components/liquid-glass'");
+    assert.equal(
+      await page.eval(`${pager("next")}.getAttribute("href")`),
       "/docs/releases",
     );
     await page.eval(`${pager("next")}.click()`);
     await page.waitFor("location.pathname === '/docs/releases'");
     assert.equal(
       await page.eval(`${pager("prev")}.getAttribute("href")`),
-      "/docs/components/modal/constructor",
+      "/docs/components/liquid-glass",
     );
     await sleep(100);
     assert.deepEqual(page.errors, []);

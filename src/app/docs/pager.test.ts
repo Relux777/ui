@@ -86,6 +86,13 @@ test("после справки — «Компоненты», затем их с
   assert.deepEqual(
     docsNeighbors("/docs/components/modal/constructor", DOCS_PAGES).next,
     {
+      title: "Liquid Glass",
+      href: "/docs/components/liquid-glass",
+    },
+  );
+  assert.deepEqual(
+    docsNeighbors("/docs/components/liquid-glass", DOCS_PAGES).next,
+    {
       title: "Обновления",
       href: "/docs/releases",
     },

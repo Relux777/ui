@@ -16,4 +16,49 @@
       backdrop-filter: blur(8px) saturate(150%) brightness(1.03);
     }
   }
+
+  // Настоящее преломление: Chromium понимает url() в backdrop-filter — фон у кромки гнётся,
+  // как в толстом стекле (Safari и Firefox не понимают и потеряли бы размытие целиком).
+  // Фильтр #rd-glass-refract рисует компонент GlassRefraction — он же ставит data-glass-refract
+  // только там, где это уместно: без data-weak и без просьбы «уменьшить прозрачность».
+  @media (prefers-reduced-transparency: no-preference) {
+    :root:not([data-weak]) [data-glass-refract] .liquid-glass {
+      @include glass.refract("#rd-glass-refract", 2px, 185%);
+    }
+  }
+
+  // Плашка-указатель в стеклянной панели (сегменты, таб-бар): едет за пунктом, края разной
+  // скорости — «тянучка», как в iOS. Позицию пишет JS в --il / --ir (offsetLeft / offsetWidth).
+  .glass-indicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: var(--il, 0);
+    right: calc(100% - var(--ir, 0));
+    z-index: 0;
+    border-radius: 9999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+    pointer-events: none;
+    transition:
+      left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1),
+      right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+
+    // ведущий край бежит быстрее, догоняющий тянется — плашка «вытягивается» по пути
+    &[data-dir="right"] {
+      transition:
+        left 0.22s var(--ease-spring),
+        right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+    }
+
+    &[data-dir="left"] {
+      transition:
+        left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1),
+        right 0.22s var(--ease-spring);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 }
