@@ -329,6 +329,54 @@ test("таб-бар: подписи, иконки и роли на месте", 
   await page.close();
 });
 
+test("таб-бар: иконки и подписи переливаются цветом при смене", async () => {
+  const page = await open();
+  await page.eval(
+    `document.querySelector('.lg-track--tabbar').scrollIntoView({ block: "center" })`,
+  );
+  await page.waitFor(`(() => {
+    const r = document.querySelector('.lg-track--tabbar').getBoundingClientRect();
+    return r.top > 40 && r.bottom < innerHeight - 40;
+  })()`);
+
+  // кликаем по второму пункту и снимаем цвет иконки и подписи каждый кадр
+  const frames = await page.eval(`(async () => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const target = [...track.querySelectorAll(':scope > [role=tab]')][1];
+    const svg = () => getComputedStyle(target.querySelector('svg')).fill;
+    const label = () => getComputedStyle(target.querySelector('.lg-nav__label')).color;
+    const out = [{ svg: svg(), label: label() }];
+    target.click();
+    const start = performance.now();
+    while (performance.now() - start < 600) {
+      await new Promise((r) => requestAnimationFrame(r));
+      out.push({ svg: svg(), label: label() });
+    }
+    return out;
+  })()`);
+
+  const unique = (key) => new Set(frames.map((f) => f[key]));
+  const iconColors = unique("svg");
+  const labelColors = unique("label");
+  assert.ok(
+    iconColors.size > 3,
+    `иконка переливается плавно, а не скачком: цветов ${iconColors.size}`,
+  );
+  assert.ok(
+    labelColors.size > 3,
+    `подпись переливается плавно: цветов ${labelColors.size}`,
+  );
+  // на каждом кадре иконка идёт следом за подписью одного и того же пункта
+  const mismatched = frames.filter((f) => f.svg !== f.label).length;
+  assert.equal(
+    mismatched,
+    0,
+    `иконка и подпись одного цвета в каждом кадре: ${mismatched}`,
+  );
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("таб-бар: клавиатура — стрелки и Home/End", async () => {
   const page = await open();
   await page.eval(

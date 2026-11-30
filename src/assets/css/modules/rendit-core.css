@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.11.0 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
+/*! RenDit UI v0.11.1 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -1144,6 +1144,23 @@
   @media (prefers-reduced-motion: reduce) {
     .lg-glass::after,
     .lg-track__lens {
+      transition: none;
+    }
+  }
+  .lg-track[data-liquid-glass] .lg-track__item {
+    transition: color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
+    transition: color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1), -webkit-text-fill-color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon svg {
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-track[data-liquid-glass] .lg-track__item,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
       transition: none;
     }
   }

@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.11.0 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
+/*! RenDit UI v0.11.1 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -1147,6 +1147,23 @@
       transition: none;
     }
   }
+  .lg-track[data-liquid-glass] .lg-track__item {
+    transition: color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1), opacity 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
+    transition: color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1), -webkit-text-fill-color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon svg {
+    fill: currentColor;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-track[data-liquid-glass] .lg-track__item,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
+      transition: none;
+    }
+  }
 }
 @layer components {
   [data-lg-refract] {
@@ -2002,7 +2019,7 @@
   }
 }
 
-/*! RenDit Code v0.11.0 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.1 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @layer utilities {

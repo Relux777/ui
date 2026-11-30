@@ -321,4 +321,31 @@
       transition: none;
     }
   }
+
+  // Перелив цвета при смене пункта: иконка и подпись едут в новый цвет плавно, а не скачком.
+  // Иконки наследуют currentColor, поэтому один переход на пункте красит обе части.
+  .lg-track[data-liquid-glass] .lg-track__item {
+    transition:
+      color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1),
+      opacity 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
+    transition:
+      color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1),
+      -webkit-text-fill-color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
+  }
+
+  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon svg {
+    fill: currentColor;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-track[data-liquid-glass] .lg-track__item,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
+    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
+      transition: none;
+    }
+  }
 }

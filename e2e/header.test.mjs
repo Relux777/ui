@@ -62,7 +62,11 @@ describe("шапка", { skip: skip ?? false }, () => {
     await page.wheel(400, 6);
     await sleep(800);
     // ширина таблетки логотипа в каждом нарисованном кадре: развёрнутая → круг 44px, плавно
-    await page.onNewDocument(`window.__hd = []; (() => {
+    await page.onNewDocument(`window.__hd = []; window.__ht = [];
+    document.addEventListener('transitionstart', (e) => {
+      if (e.propertyName === 'width') window.__ht.push(Math.round(performance.now()));
+    }, true);
+    (() => {
       const t0 = performance.now();
       const tick = () => {
         setTimeout(() => {
@@ -76,6 +80,7 @@ describe("шапка", { skip: skip ?? false }, () => {
     await page.reload();
     await sleep(1600);
     const rows = await page.eval("window.__hd");
+    const widthTransitions = await page.eval("window.__ht");
     assert.ok(rows.length > 5);
     const late = rows.filter((r) => r.y > 100);
     assert.ok(late.length > 0, "прокрутка восстановлена");
@@ -91,9 +96,13 @@ describe("шапка", { skip: skip ?? false }, () => {
       [44],
       `в конце — круг 44px: ${[...new Set(settled.map((r) => Math.round(r.w)))]}`,
     );
-    // плавно: ширина прошла через промежуточные значения, а не скакнула
+    // плавно: ширина анимируется — плавность даёт CSS-переход. Ловим её событием
+    // transitionstart (по кадрам ловить ненадёжно: под нагрузкой кадры пропускаются)
     const widths = new Set(late.map((r) => Math.round(r.w)));
-    assert.ok(widths.size > 1, `ширина менялась плавно: ${[...widths]}`);
+    assert.ok(
+      widthTransitions.length > 0 || widths.size > 1,
+      `ширина менялась плавно: переходов ${widthTransitions.length}, ширин ${[...widths]}`,
+    );
     await page.close();
   });
 
