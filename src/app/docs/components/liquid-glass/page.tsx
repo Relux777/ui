@@ -7,11 +7,20 @@ import { Star } from "@boxicons/react/Star";
 import { Trash } from "@boxicons/react/Trash";
 import { GlassButton, GlassCard, GlassRefraction } from "@/components/ui/Glass";
 import { Part } from "../../../_docs/class-page";
-import { Callout, Code, CodeBlock, Example, Table } from "../../../_docs/docs";
+import {
+  Callout,
+  Code,
+  CodeBlock,
+  Example,
+  Files,
+  Table,
+} from "../../../_docs/docs";
 import type { TocItem } from "../../../_docs/toc";
 import { ComponentPage } from "../_page";
 import { GLASS_BG } from "./_glass-bg";
 import {
+  InstallButtonsPreview,
+  InstallSegmentedPreview,
   MenuDemo,
   SegmentedDemo,
   SliderDemo,
@@ -23,6 +32,7 @@ export const metadata = { title: "Liquid Glass" };
 
 const TOC: TocItem[] = [
   { id: "buttons", title: "Кнопки" },
+  { id: "press", title: "Нажатие" },
   { id: "segmented", title: "Сегменты" },
   { id: "tabbar", title: "Таб-бар" },
   { id: "switch", title: "Переключатель" },
@@ -30,6 +40,7 @@ const TOC: TocItem[] = [
   { id: "slider", title: "Ползунок" },
   { id: "card", title: "Карточка" },
   { id: "phone", title: "Телефон и оптимизация" },
+  { id: "install", title: "Установка" },
   { id: "props", title: "Свойства" },
 ];
 
@@ -88,12 +99,57 @@ export default function LiquidGlassPage() {
       </Part>
 
       <Part
+        id="press"
+        title="Нажатие"
+        lead={
+          <>
+            Стекло отвечает на палец, как капля: под касанием форма вспухает на
+            7–22% (мелкое сильнее, широкое слабее), край светится в точке
+            касания, при движении форма тянется за жестом и упирается в предел,
+            а после отпускания мягко покачивается на пружине. Всё это уже в
+            кнопках, сегментах, таб-баре, переключателе и меню — настраивать
+            ничего не нужно.
+          </>
+        }
+      >
+        <Example
+          title="Попробуйте нажать и потянуть"
+          note="Мышь вспухает слабее пальца; при reduced motion пружины выключаются."
+          code={`// в компонентах это уже включено
+<GlassButton>Нажми и потяни</GlassButton>
+
+// свой элемент: хук на контейнер + data-glass-press
+const ref = useGlassPress<HTMLDivElement>();
+<button ref={ref} data-glass-press="" className="liquid-glass relative">…</button>`}
+        >
+          <div className="p-24 br-xl bg-[linear-gradient(135deg,var(--violet-500),var(--pink-400))] flex flex-wrap items-center gap-12">
+            <GlassButton>Нажми и потяни</GlassButton>
+            <GlassButton variant="filled" size="lg">
+              Крупная
+            </GlassButton>
+            <GlassButton variant="clear" size="sm">
+              Мелкая
+            </GlassButton>
+          </div>
+        </Example>
+        <Callout tone="tip">
+          Пружины считаются аналитически (замкнутое решение, а не шагами
+          Эйлера): нажатие не «разъезжается», возврат честно покачивается. Одна
+          пружина на канал — сжатие по двум осям и сдвиг; значения сразу уходят
+          в <Code>scale</Code> и <Code>translate</Code>, без перерисовки
+          раскладки.
+        </Callout>
+      </Part>
+
+      <Part
         id="segmented"
         title="Сегменты"
         lead={
           <>
             Два-пять вариантов в стеклянной таблетке, активный — светлая
-            «таблетка». Стрелки ← → переключают, как в iOS; <Code>role</Code>{" "}
+            «таблетка». Зажмите активный сегмент и ведите палец — таблетка
+            надувается в линзу, едет по пунктам и падает в тот, где отпустили.
+            Стрелки ← → переключают, как в iOS; <Code>role</Code>{" "}
             <Code>tablist</Code> и <Code>aria-selected</Code> — для скринридера.
           </>
         }
@@ -121,8 +177,9 @@ export default function LiquidGlassPage() {
         title="Таб-бар"
         lead={
           <>
-            Нижняя панель: иконка и подпись, активный раздел — светлая кнопка.
-            Кнопки делят ширину поровну, поэтому панель влезает и в 320px.
+            Нижняя панель: иконка и подпись, активный раздел — светлая кнопка, а
+            под пальцем из неё поднимается линза: крупнее, выше и с сильным
+            размытием. Кнопки делят ширину поровну, панель влезает и в 320px.
           </>
         }
       >
@@ -147,8 +204,10 @@ export default function LiquidGlassPage() {
         title="Переключатель"
         lead={
           <>
-            Трек на стекле, точка на пружине. Цвет включения — <Code>tint</Code>
-            : <Code>accent</Code>, <Code>secondary</Code>, <Code>success</Code>{" "}
+            Трек на стекле, точка на пружине: её можно нажать или перетянуть —
+            она надувается в линзу, тянется за пальцем с резинкой и
+            переключается на середине пути. Цвет включения — <Code>tint</Code>:{" "}
+            <Code>accent</Code>, <Code>secondary</Code>, <Code>success</Code>{" "}
             или <Code>danger</Code>.
           </>
         }
@@ -195,8 +254,9 @@ export default function LiquidGlassPage() {
         lead={
           <>
             Свой ползунок на pointer-событиях: тянуть можно по всей высоте 44px,
-            работают стрелки, Home и End. Число показывается при{" "}
-            <Code>showValue</Code>.
+            работают стрелки, Home и End. Пока тянешь — бегунок становится
+            линзой, а над ним всплывает пузырёк со значением; задержал мышь или
+            палец — пузырёк остаётся. Число справа — при <Code>showValue</Code>.
           </>
         }
       >
@@ -300,12 +360,25 @@ export default function LiquidGlassPage() {
               ),
             },
             {
+              title: "Отражение по краям",
+              text: (
+                <>
+                  У кромки стекло гнёт фон и отражает содержимое — фон бара,
+                  надписи и иконки внутри линзы. Это делает движок{" "}
+                  <Code>engine/refraction.ts</Code>: в Chromium — SVG-фильтр по
+                  живому фону, в Safari и Firefox — увеличенная копия элемента.
+                </>
+              ),
+            },
+            {
               title: "Плашка едет пружиной",
               text: (
                 <>
-                  В сегментах и таб-баре за пунктом едет отдельный слой{" "}
-                  <Code>.glass-indicator</Code>: края разной скорости —
-                  «тянучка», как в iOS. При reduced motion переход выключен.
+                  В сегментах и таб-баре за пунктом едет{" "}
+                  <Code>.glass-indicator</Code>, а под нажатием поднимается{" "}
+                  <Code>.glass-lens</Code> — крупнее, выше, с размытием и тенью.
+                  Края едут с разной скоростью — «тянучка», как в iOS. При
+                  reduced motion движение выключено.
                 </>
               ),
             },
@@ -335,6 +408,115 @@ export default function LiquidGlassPage() {
           преломлять. Если под панелью плоский фон — это видно: положите под
           стекло градиент или фото. В тёмной теме кромка и тени пересчитываются
           сами — <Code>data-theme=&quot;dark&quot;</Code> на <Code>html</Code>.
+        </Callout>
+      </Part>
+
+      <Part
+        id="install"
+        title="Установка"
+        lead={
+          <>
+            Компоненты не публикуются отдельным пакетом — это файлы репозитория
+            RenDit UI. Скопируйте папку компонентов и файлы стилей, подключите
+            их в своём SCSS-входе: больше ничего не нужно. Зависимость — только
+            React.
+          </>
+        }
+      >
+        <Files
+          items={[
+            {
+              path: "src/components/ui/Glass",
+              text: "компоненты: button, card, segmented, tabbar, switch, menu, slider, lens-track",
+              folder: true,
+            },
+            {
+              path: "src/components/ui/Glass/engine",
+              text: "движок: пружины, линза, преломление, вибрация, защита от выделения",
+              folder: true,
+            },
+            {
+              path: "src/assets/scss/components/_glass.scss",
+              text: "класс .liquid-glass: кромка, блик, размытие",
+            },
+            {
+              path: "src/assets/scss/components/_lens-track.scss",
+              text: "трек, таблетка выбора и линза таб-бара и сегментов",
+            },
+            {
+              path: "src/assets/scss/components/_lg-refract.scss",
+              text: "преломление и отражение по краям",
+            },
+            {
+              path: "src/assets/scss/components/_lg-switch.scss",
+              text: "выключатель: линза-точка и трек",
+            },
+            {
+              path: "src/assets/scss/components/_lg-menu.scss",
+              text: "меню: стеклянная панель и её появление",
+            },
+          ]}
+        />
+
+        <Example
+          title="1. Скачайте файлы"
+          note="degit забирает папку из GitHub без истории; отдельные файлы — curl."
+          code={`# компоненты и движок одной командой
+npx degit Relux777/ui/src/components/ui/Glass src/components/ui/Glass
+
+# стили — рядом с остальными компонентами RenDit SCSS
+for f in _glass.scss _lens-track.scss _lg-refract.scss _lg-switch.scss _lg-menu.scss; do
+  curl -L -o "src/assets/scss/components/$f" \\
+    "https://raw.githubusercontent.com/Relux777/ui/main/src/assets/scss/components/$f"
+done`}
+        >
+          <InstallButtonsPreview />
+        </Example>
+
+        <Example
+          title="2. Подключите стили"
+          note="Один раз в SCSS-входе проекта — до слоя utilities движка RenDit Code."
+          code={`// src/assets/scss/RenDit_UI.scss
+@use "components/glass";
+@use "components/lens-track";
+@use "components/lg-refract";
+@use "components/lg-switch";
+@use "components/lg-menu";`}
+        >
+          <CodeBlock
+            file="src/assets/scss/RenDit_UI.scss"
+            code={`@use "components/glass";
+@use "components/lens-track";
+@use "components/lg-refract";
+@use "components/lg-switch";
+@use "components/lg-menu";`}
+          />
+        </Example>
+
+        <Example
+          title="3. Используйте"
+          note="Импорт из одной точки — компоненты уже с преломлением, пружинами и клавиатурой."
+          code={`import {
+  GlassButton,
+  GlassMenu,
+  GlassSegmented,
+  GlassSlider,
+  GlassSwitch,
+  GlassTabBar,
+} from "@/components/ui/Glass";
+
+<GlassSwitch checked={on} onChange={setOn} label="Wi-Fi" />
+<GlassTabBar items={tabs} value={tab} onChange={setTab} label="Разделы" />
+<GlassSegmented options={periods} value={period} onChange={setPeriod} />`}
+        >
+          <InstallSegmentedPreview />
+        </Example>
+
+        <Callout tone="tip">
+          Код производных компонентов — MIT. При копировании укажите источник:
+          Liquid Glass (<Code>github.com/zakisheriff/Liquid-Glass</Code>).
+          Преломление показывает Chromium; в Safari и Firefox стекло остаётся
+          размытым и без искажений — это нормальная деградация, а не ошибка.
         </Callout>
       </Part>
 
@@ -369,7 +551,7 @@ export default function LiquidGlassPage() {
             [
               "GlassSwitch",
               "checked, onChange, label, tint",
-              "переключатель, точка на пружине, цвет включения",
+              "переключатель, точку можно перетянуть, цвет включения",
             ],
             [
               "GlassMenu",

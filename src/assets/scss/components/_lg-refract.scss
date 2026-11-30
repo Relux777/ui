@@ -1,0 +1,151 @@
+// biome-ignore-all lint/complexity/noImportantStyles: портированный CSS, !important — как в источнике (слой копии перебивает стекло)
+// components/_lg-refract.scss
+// Порт CSS движка преломления Liquid Glass (github.com/zakisheriff/Liquid-Glass, MIT) под наши
+// токены и классы. Из base.css вытащены только правила, на которые опирается движок:
+//   • [data-lg-refract] и паузы (скролл/вне экрана/слабое устройство) — это пишет engine/quality.ts
+//     и engine/refraction.ts;
+//   • кромка-блик --lg-rim и привязка SVG-фильтра --lg-refraction к backdrop-filter;
+//   • .lg-mirror — живая копия содержимого для Safari/Firefox и режима copy у линзы (engine/mirror.ts).
+//
+// Что нужно элементу: класс стекла (.lg-glass или .liquid-glass) и живой ref, который передают
+// в useRefraction. Дальше движок сам ставит data-lg-refract (преломление backdrop, только
+// Chromium), пишет --lg-refraction / --lg-rim и вставляет внутрь .lg-mirror (копия).
+// Всё, что трогает преломление, висит на атрибутах движка: пока его нет — .lg-glass и
+// .liquid-glass выглядят ровно как раньше.
+
+@layer components {
+  // ── преломление backdrop (только Chromium) ─────────────────────────────────
+  // Движок пишет --lg-refraction инлайном, когда запечёт карту смещения. Переменной нет —
+  // в var(--lg-filter, ) подставляется пусто, и остаётся обычное размытие стекла.
+  [data-lg-refract] {
+    --lg-filter: var(--lg-refraction);
+  }
+
+  // Преломление — самая дорогая часть стекла: пауза при скролле (размытие и кромка остаются,
+  // в движении читается так же), вне экрана и у покоящегося стекла на слабом устройстве
+  // (линзы преломляют, пока их держат).
+  html[data-lg-scrolling] [data-lg-refract],
+  [data-lg-refract][data-lg-offscreen],
+  html[data-lg-quality="low"] [data-lg-refract="surface"] {
+    --lg-filter: initial;
+  }
+
+  @media (prefers-reduced-transparency: no-preference) {
+    // Запечённый SVG-фильтр + наше размытие/насыщение. `var(--lg-filter, )` — пустой
+    // fallback: без фильтра строка остаётся просто размытием.
+    .lg-glass[data-lg-refract] {
+      -webkit-backdrop-filter: var(--lg-filter,) blur(14px) saturate(190%)
+        brightness(1.05);
+      backdrop-filter: var(--lg-filter,) blur(14px) saturate(190%)
+        brightness(1.05);
+    }
+
+    // .liquid-glass — те же числа, что в миксине tools/_glass.scss (+ его облегчение для телефонов).
+    .liquid-glass[data-lg-refract] {
+      -webkit-backdrop-filter: var(--lg-filter,) blur(14px) saturate(190%)
+        brightness(1.06);
+      backdrop-filter: var(--lg-filter,) blur(14px) saturate(190%)
+        brightness(1.06);
+    }
+
+    @media (width < 620px) {
+      .liquid-glass[data-lg-refract] {
+        -webkit-backdrop-filter: var(--lg-filter,) blur(8px) saturate(150%)
+          brightness(1.03);
+        backdrop-filter: var(--lg-filter,) blur(8px) saturate(150%)
+          brightness(1.03);
+      }
+    }
+
+    // Линза таб-бара в Chromium: не сильное размытие, а фильтр движка и лёгкое насыщение,
+    // чтобы подпись под линзой не серилась. Специфичность = как у _lens-track.scss, но
+    // файл подключён позже — правило добавляет в него var(--lg-filter, ).
+    .lg-track[data-lifted] .lg-track__lens.lg-glass[data-lg-refract] {
+      -webkit-backdrop-filter: var(--lg-filter,) blur(0.3px) saturate(1.5)
+        brightness(1.06);
+      backdrop-filter: var(--lg-filter,) blur(0.3px) saturate(1.5)
+        brightness(1.06);
+    }
+  }
+
+  // Запечённая кромка движка: --lg-rim — PNG с бликом на ребре (пишет JS). У наших .lg-glass
+  // кромка была рамкой-градиентом с mask; на преломляющем стекле её заменяет настоящий блик,
+  // поэтому снимаем рамку-маску только у элементов движка.
+  .lg-glass[data-lg-refract]::before,
+  .lg-glass[data-lg-mirror-self]::before {
+    background-image: var(--lg-rim, none);
+    background-size: 100% 100%;
+    border-radius: inherit;
+    mask: none;
+    -webkit-mask: none;
+  }
+
+  // ── .lg-mirror: живая копия содержимого внутри стекла ──────────────────────
+  // Движок вставляет .lg-mirror первым ребёнком стекла и пишет --lg-inner-mask — точный
+  // альфа-контур скруглённой формы, чтобы свет не подтекал в кривые углы.
+  .lg-glass > .lg-mirror,
+  .liquid-glass > .lg-mirror {
+    position: absolute !important;
+    inset: 0;
+    z-index: 0 !important;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-mask-image: var(--lg-inner-mask);
+    mask-image: var(--lg-inner-mask);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+  }
+
+  // Окно копии шире стекла на запас под увеличение (inset пишет JS инлайном).
+  .lg-mirror__viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  // Центр копии: увеличение вокруг центра линзы (scale пишет JS).
+  .lg-mirror__zoom {
+    position: absolute;
+    inset: 0;
+    transform-origin: center;
+  }
+
+  // Копия ничего не анимирует сама: за кадром стоит живой оригинал, стили и флаги
+  // синхронизируются каждый кадр.
+  .lg-mirror * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  // Стекло внутри копии не размывает: копия — уже нарисованная картинка.
+  .lg-mirror .lg-glass {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .lg-mirror .lg-glass::after {
+    display: none;
+  }
+
+  // ── копия в линзе таб-бара (LensTrack.css, только режим copy) ──────────────
+  // Копия несёт только содержимое: её собственное стекло и таблетка выбора показались бы
+  // внутри линзы вторым контуром. Родные символы под линзой вырезаются по её форме
+  // (--lg-content-hide пишет lens-track), чтобы не двоились с увеличенной копией.
+  [data-lg-copy] > :is(.lg-track__glass, .lg-track__select) {
+    visibility: hidden;
+  }
+
+  .lg-track:not([data-lifted]) .lg-track__lens > .lg-mirror {
+    visibility: hidden;
+  }
+
+  .lg-track[data-lifted]:not([data-lg-copy])
+    > .lg-track__item
+    :is(.lg-nav__label, .lg-nav__icon) {
+    -webkit-mask: var(--lg-content-hide, none);
+    mask: var(--lg-content-hide, none);
+    -webkit-mask-composite: source-out, source-over, source-over, source-over;
+    mask-composite: subtract, add, add, add;
+  }
+}

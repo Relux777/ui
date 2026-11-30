@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useRefraction } from "./engine/refraction";
 
 const TINTS = {
   accent: "bg-accent",
@@ -42,6 +43,8 @@ export function GlassSlider({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
+  // кромка трека преломляет фон (Chromium); в остальных браузерах — обычное стекло
+  useRefraction(track, { kind: "surface", strength: 1 });
   const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
 
   const set = (clientX: number) => {
@@ -94,8 +97,18 @@ export function GlassSlider({
         onPointerUp={up}
         onPointerCancel={up}
         onKeyDown={key}
+        data-dragging={dragging || undefined}
         className="liquid-glass relative flex flex-1 items-center h-44 px-6 br-full touch-none cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
+        {/* значение над бегунком: видно, пока держишь палец или мышь */}
+        <span
+          className="glass-bubble"
+          style={{ left: `${pct}%` }}
+          aria-hidden="true"
+        >
+          {value}
+          {max === 100 ? "%" : ""}
+        </span>
         <div className="w-full h-12 br-full bg-foreground/12 overflow-hidden">
           <div
             className={`h-full br-full ${TINTS[tint]}`}
@@ -104,7 +117,7 @@ export function GlassSlider({
         </div>
         <span
           aria-hidden="true"
-          className={`absolute top-1/2 -mt-14 size-28 -ml-14 br-full bg-white shadow-3 transition-[scale] duration-150 ease-spring motion-reduce:transition-none ${dragging ? "scale-115" : "scale-100"}`}
+          className={`absolute top-1/2 -mt-14 size-28 -ml-14 br-full shadow-3 transition-[scale,background-color] duration-200 ease-spring motion-reduce:transition-none ${dragging ? "scale-125 bg-white/80 backdrop-blur-8" : "scale-100 bg-white"}`}
           style={{ left: `${pct}%` }}
         />
       </div>

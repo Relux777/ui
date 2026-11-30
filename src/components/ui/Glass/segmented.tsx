@@ -1,21 +1,17 @@
 "use client";
 
-// Сегментированный переключатель на стекле: 2–5 вариантов, за активным едет плашка-указатель —
-// «тянучка» на пружине, как в iOS. Стрелки ← → переключают, role=tablist + aria-selected — скринридеру.
+// Сегментированный переключатель: порт Liquid Glass — держишь активный сегмент и ведёшь
+// палец, таблетка надувается в линзу и едет по пунктам, выбор меняется на отпускании.
+// Стрелки ← → переключают, role=tablist + aria-selected — для скринридера.
 
-import { type KeyboardEvent, type ReactNode, useRef } from "react";
-import { useGlassIndicator } from "./use-indicator";
+import type { ReactNode } from "react";
+import { LensTrack, type LensTrackItem } from "./lens-track";
 
 export type GlassSegmentedOption<T extends string> = {
   id: T;
   label: string;
   icon?: ReactNode;
 };
-
-const ITEM =
-  "relative z-1 flex items-center justify-center gap-6 h-36 px-14 br-full font-13 font-w-500 whitespace-nowrap touch-manipulation transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary";
-const ITEM_ON = "text-foreground";
-const ITEM_OFF = "text-foreground-muted hover:text-foreground";
 
 export function GlassSegmented<T extends string>({
   options,
@@ -31,56 +27,27 @@ export function GlassSegmented<T extends string>({
   label?: string;
   className?: string;
 }) {
-  const track = useRef<HTMLDivElement>(null);
-  const { setActive, bind } = useGlassIndicator(track);
-  const active = Math.max(
+  const index = Math.max(
     0,
     options.findIndex((o) => o.id === value),
   );
-
-  const pick = (index: number) => {
-    const option = options[index];
-    if (!option) return;
-    setActive(index);
-    onChange(option.id);
-  };
-
-  const move = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    pick((active + step + options.length) % options.length);
-  };
+  const items: LensTrackItem[] = options.map((o) => ({
+    id: o.id,
+    label: o.label,
+    icon: o.icon,
+  }));
 
   return (
-    <div
-      ref={track}
-      role="tablist"
-      aria-label={label}
-      data-active={active}
-      onKeyDown={move}
-      {...bind}
-      className={`liquid-glass relative inline-flex max-w-full items-center gap-2 overflow-x-auto p-3 br-full ${className}`}
-    >
-      <span className="glass-indicator" aria-hidden="true" />
-      {options.map((option, index) => {
-        const on = option.id === value;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            tabIndex={on ? 0 : -1}
-            data-item={index}
-            onClick={() => pick(index)}
-            className={`${ITEM} ${on ? ITEM_ON : ITEM_OFF}`}
-          >
-            {option.icon}
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <LensTrack
+      items={items}
+      index={index}
+      onChange={(next) => {
+        const option = options[next];
+        if (option) onChange(option.id);
+      }}
+      variant="segmented"
+      label={label}
+      className={`max-w-full ${className}`}
+    />
   );
 }

@@ -1,4 +1,4 @@
-/*! RenDit Code v0.9.0 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.0 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -765,9 +765,6 @@
   .w-56 {
     width: 56px;
   }
-  .w-58 {
-    width: 58px;
-  }
   .w-60 {
     width: 60px;
   }
@@ -839,9 +836,6 @@
   }
   .min-w-20 {
     min-width: 20px;
-  }
-  .min-w-200 {
-    min-width: 200px;
   }
   .min-w-22 {
     min-width: 22px;
@@ -1308,10 +1302,6 @@
     --rd-tx: -20px;
     translate: var(--rd-tx) var(--rd-ty);
   }
-  .translate-x-0 {
-    --rd-tx: 0;
-    translate: var(--rd-tx) var(--rd-ty);
-  }
   .translate-x-1\/2 {
     --rd-tx: 50%;
     translate: var(--rd-tx) var(--rd-ty);
@@ -1322,10 +1312,6 @@
   }
   .translate-x-20 {
     --rd-tx: 20px;
-    translate: var(--rd-tx) var(--rd-ty);
-  }
-  .translate-x-22 {
-    --rd-tx: 22px;
     translate: var(--rd-tx) var(--rd-ty);
   }
   .translate-x-26 {
@@ -1369,8 +1355,8 @@
   .scale-105 {
     scale: 105%;
   }
-  .scale-115 {
-    scale: 115%;
+  .scale-125 {
+    scale: 125%;
   }
   .scale-40 {
     scale: 40%;
@@ -2464,6 +2450,9 @@
   }
   .bg-white {
     background-color: var(--white);
+  }
+  .bg-white\/80 {
+    background-color: color-mix(in oklab, var(--white) 80%, transparent);
   }
   .bg-white\/90 {
     background-color: color-mix(in oklab, var(--white) 90%, transparent);
@@ -3737,6 +3726,11 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
+  .transition-\[opacity\,background-color\] {
+    transition-property: opacity,background-color;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
   .transition-\[opacity\,scale\,translate\,visibility\] {
     transition-property: opacity,scale,translate,visibility;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -3802,11 +3796,6 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
-  .transition-\[scale\,opacity\,background-color\] {
-    transition-property: scale,opacity,background-color;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-  }
   .transition-\[scale\,opacity\,rotate\] {
     transition-property: scale,opacity,rotate;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -3834,11 +3823,6 @@
   }
   .transition-\[translate\,box-shadow\] {
     transition-property: translate,box-shadow;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-  }
-  .transition-\[translate\,scale\] {
-    transition-property: translate,scale;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
@@ -4598,9 +4582,6 @@
   .focus-visible\:z-1:focus-visible {
     z-index: 1;
   }
-  .focus-visible\:bg-foreground\/8:focus-visible {
-    background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
-  }
   .focus-visible\:bg-secondary:focus-visible {
     background-color: var(--secondary);
   }
@@ -4722,18 +4703,6 @@
   }
   .aria-selected\:border-b-secondary[aria-selected="true"] {
     border-bottom-color: var(--secondary);
-  }
-  .aria-\[checked\=true\]\:bg-accent\/85[aria-checked="true"] {
-    background-color: color-mix(in oklab, var(--accent) 85%, transparent);
-  }
-  .aria-\[checked\=true\]\:bg-danger\/85[aria-checked="true"] {
-    background-color: color-mix(in oklab, var(--danger) 85%, transparent);
-  }
-  .aria-\[checked\=true\]\:bg-secondary\/85[aria-checked="true"] {
-    background-color: color-mix(in oklab, var(--secondary) 85%, transparent);
-  }
-  .aria-\[checked\=true\]\:bg-success\/85[aria-checked="true"] {
-    background-color: color-mix(in oklab, var(--success) 85%, transparent);
   }
   .aria-\[current\=location\]\:bg-secondary\/10[aria-current="location"] {
     background-color: color-mix(in oklab, var(--secondary) 10%, transparent);

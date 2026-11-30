@@ -1,0 +1,176 @@
+// components/_lg-switch.scss
+// Выключатель — порт GlassSwitch.css из Liquid Glass
+// (github.com/zakisheriff/Liquid-Glass, MIT), под наши токены и классы.
+// Геометрия как в оригинале: трек 64×28, а точка — белая таблетка 38×25 по центру трека
+// по вертикали (по 2px от края трека в крайних положениях). Под пальцем точка надувается
+// в линзу 58×38: здесь она симметрично растёт transform'ом, а JS (switch.tsx) ведёт пружины
+// и пишет --lg-lift, --lg-knob-x (центр точки) и --lg-hole (дырка под линзой).
+// Здесь только форма, свет и маска трека — всё движение в пружинах, без CSS-переходов.
+
+@layer components {
+  .lg-switch {
+    --lg-switch-w: 64px;
+    --lg-switch-h: 28px;
+    --lg-switch-thumb-w: 38px;
+    --lg-switch-thumb-h: 25px;
+    --lg-switch-on: var(--accent);
+    --lg-switch-track: color-mix(in oklab, var(--foreground) 14%, transparent);
+    --lg-switch-thumb: var(--surface);
+    --lg-switch-lens-fill: rgb(255 255 255 / 0.14);
+    --lg-switch-lens-ring: rgb(255 255 255 / 0.5);
+    --lg-lift: 0;
+    --lg-knob-x: 21px;
+    --lg-hole: 0px;
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: var(--lg-switch-w);
+    height: var(--lg-switch-h);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    vertical-align: middle;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transform-origin: center;
+  }
+
+  // Зона касания больше трека: 28px в палец не попасть, с запасом — 44px.
+  .lg-switch::before {
+    content: "";
+    position: absolute;
+    inset: -8px -6px;
+  }
+
+  // Поднятая линза рисуется выше соседей и не обрезается строкой
+  .lg-switch[data-lifted] {
+    z-index: 10;
+  }
+
+  [data-theme="dark"] .lg-switch {
+    // в тёмной теме точка светлая, как в iOS: --surface там почти чёрный
+    --lg-switch-thumb: var(--surface-inverse);
+    --lg-switch-track: color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
+
+  .lg-switch__track {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--lg-switch-track);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.22);
+    pointer-events: none;
+  }
+
+  // Включённый трек: --lg-switch-on проявляется пружиной (opacity пишет JS)
+  .lg-switch__fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--lg-switch-on);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // Дырка под поднятой линзой: трек и заливка не рисуются там, где стоит линза, — она
+  // показывает их уменьшенными внутри себя, иначе трек удвоился бы. Край дырки мягкий,
+  // а её глубина растёт вместе с --lg-lift: линза уезжает — трек плавно возвращается.
+  // Копию внутри линзы (data-lg-copy) не режем: у неё трек должен быть целым.
+  .lg-switch[data-lifted]:not([data-lg-copy]) > .lg-switch__track,
+  .lg-switch[data-lifted]:not([data-lg-copy]) > .lg-switch__fill {
+    --a: clamp(0px, var(--lg-knob-x) - var(--lg-hole) - 7px, 100%);
+    --b: clamp(0px, var(--lg-knob-x) - var(--lg-hole) + 5px, 100%);
+    --c: clamp(0px, var(--lg-knob-x) + var(--lg-hole) - 5px, 100%);
+    --d: clamp(0px, var(--lg-knob-x) + var(--lg-hole) + 7px, 100%);
+    --gap: rgb(0 0 0 / calc(1 - var(--lg-lift)));
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 var(--a),
+      var(--gap) var(--b),
+      var(--gap) var(--c),
+      #000 var(--d)
+    );
+    mask-image: linear-gradient(
+      90deg,
+      #000 var(--a),
+      var(--gap) var(--b),
+      var(--gap) var(--c),
+      #000 var(--d)
+    );
+  }
+
+  // Точка: в CSS она уже в покое (38×25) и прижата к центру трека по вертикали. JS-масштаб
+  // начинается с 1 и на подъёме растёт до 58×38 — точка растёт симметрично, центр на месте.
+  .lg-switch__thumb.lg-glass {
+    position: absolute;
+    top: calc((var(--lg-switch-h) - var(--lg-switch-thumb-h)) * 0.5);
+    left: 2px;
+    width: var(--lg-switch-thumb-w);
+    height: var(--lg-switch-thumb-h);
+    border-radius: 999px;
+    pointer-events: none;
+    transform-origin: center;
+    will-change: transform;
+    background-color: color-mix(
+      in srgb,
+      var(--lg-switch-lens-fill) calc(var(--lg-lift) * 100%),
+      transparent
+    );
+    -webkit-backdrop-filter: blur(0.5px) saturate(1.6) brightness(1.08);
+    // var(--lg-filter) подключает настоящее преломление (его ставит _lg-refract.scss)
+    backdrop-filter: var(--lg-filter,) blur(0.3px) saturate(1.6)
+      brightness(1.08);
+    box-shadow:
+      var(--shadow-2),
+      0 calc(var(--lg-lift) * 8px) calc(1px + var(--lg-lift) * 20px)
+        rgb(0 0 0 / calc(var(--lg-lift) * 0.18)),
+      inset 0 0 0 0.5px
+        color-mix(
+          in srgb,
+          var(--lg-switch-lens-ring) calc(var(--lg-lift) * 100%),
+          transparent
+        );
+    transition: none;
+  }
+
+  // Кромка линзы — свет на ребре стекла: в покое её нет, на подъёме разгорается
+  .lg-switch__thumb.lg-glass::before {
+    opacity: calc(var(--lg-lift) * 1.3);
+    z-index: 2;
+  }
+
+  // Блика нажатия у точки нет: это линза, а не кнопка
+  .lg-switch__thumb.lg-glass::after {
+    display: none;
+  }
+
+  // Белая таблетка: видна в покое и тает, пока точка надувается в линзу
+  .lg-switch__face {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--lg-switch-thumb);
+    opacity: calc(1 - var(--lg-lift));
+  }
+
+  .lg-switch:focus {
+    outline: none;
+  }
+
+  // Кольцо — только с клавиатуры (data-keyboard ставит switch.tsx)
+  .lg-switch[data-keyboard]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .lg-switch:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

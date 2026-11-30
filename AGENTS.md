@@ -75,15 +75,15 @@ npx tsc --noEmit     # после next build / next typegen
 
 ### Компоненты RenDit SCSS (`components/_*.scss`)
 
-| Класс | Что |
-| --- | --- |
-| `.liquid-glass` | «жидкое стекло» плавающих панелей (нижнее меню) — без SVG-фильтров, работает на iPhone |
-| `.sheet` | окно на `<dialog>`: лист снизу на телефоне, панель справа с 620px, анимации @starting-style |
-| `.aura` | фон страницы: мягкое свечение и сетка точек вверху (на `<body>`) |
-| `.reveal` | блок проявляется при прокрутке (scroll-driven, только opacity — якоря не сбиваются) |
-| `.spotlight` | тусклый свет за курсором по стеклу (только мышь) |
-| `.tilt` | 3D-наклон карточки за курсором + мягкий свет `.tilt-light` (компонент `components/ui/Tilt`), как на boxicons.com |
-| `.route-enter` | плавная смена страниц без View Transitions; при первой загрузке не играет (`data-first-load`, `config/route-enter.ts`) |
+| Класс           | Что                                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `.liquid-glass` | «жидкое стекло» плавающих панелей (нижнее меню) — без SVG-фильтров, работает на iPhone                                 |
+| `.sheet`        | окно на `<dialog>`: лист снизу на телефоне, панель справа с 620px, анимации @starting-style                            |
+| `.aura`         | фон страницы: мягкое свечение и сетка точек вверху (на `<body>`)                                                       |
+| `.reveal`       | блок проявляется при прокрутке (scroll-driven, только opacity — якоря не сбиваются)                                    |
+| `.spotlight`    | тусклый свет за курсором по стеклу (только мышь)                                                                       |
+| `.tilt`         | 3D-наклон карточки за курсором + мягкий свет `.tilt-light` (компонент `components/ui/Tilt`), как на boxicons.com       |
+| `.route-enter`  | плавная смена страниц без View Transitions; при первой загрузке не играет (`data-first-load`, `config/route-enter.ts`) |
 
 ### Стекло, анимации, производительность
 
@@ -108,7 +108,12 @@ src/components/NavBar      нижнее меню «Жидкое стекло»: 
 src/components/DocsTabs    вкладки справки (tabs.ts — данные и выбор по адресу, под тестом)
 src/components/ui/Sheet       окно-лист на <dialog> (.sheet): смахивание, размытие под листом, тень под верхом при прокрутке
 src/components/ui/Glass       Liquid Glass: стеклянные кнопка, сегменты, таб-бар, переключатель, меню, ползунок, карточка
-                             (.liquid-glass + классы; преломление — GlassRefraction, только Chromium; «тянучка» — .glass-indicator;
+                             engine/ — портированный движок оригинала (MIT): spring.ts (пружины), lensTrack.ts (линза
+                             таб-бара/сегментов: зажатие активного и перетяжка), refraction.ts + mirror.ts + quality.ts
+                             (преломление и отражение по краям, копия элемента), haptics.ts, selection.ts
+                             (.liquid-glass + классы; нажатие — useGlassPress + spring.ts (пружины, свет в точке касания);
+                             преломление — GlassRefraction, только Chromium; классы трека/линзы — components/_lens-track.scss;
+                             выключатель и меню — components/_lg-switch.scss, _lg-menu.scss; преломление — _lg-refract.scss;
                              страница /docs/components/liquid-glass, демо — _glass-demo.tsx)
 src/components/ui/Modal      модальное окно на <dialog> (.modal в _sheet.scss): позиции center/right/left/bottom + phone,
                              затемнение фона — backdrop blur (по умолчанию, сила в blur) / dim (плотный фон без

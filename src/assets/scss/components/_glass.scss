@@ -27,38 +27,76 @@
     }
   }
 
-  // Плашка-указатель в стеклянной панели (сегменты, таб-бар): едет за пунктом, края разной
-  // скорости — «тянучка», как в iOS. Позицию пишет JS в --il / --ir (offsetLeft / offsetWidth).
-  .glass-indicator {
-    position: absolute;
-    top: 3px;
-    bottom: 3px;
-    left: var(--il, 0);
-    right: calc(100% - var(--ir, 0));
-    z-index: 0;
-    border-radius: 9999px;
-    background: var(--surface);
-    box-shadow: var(--shadow-2);
-    pointer-events: none;
-    transition:
-      left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1),
-      right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+  // «Жидкое» нажатие: стекло светится в точке касания (--glass-x / --glass-y пишет press.ts),
+  // форма вспухает и тянется — это inline-стили пружин, здесь только свет и слой.
+  [data-glass-press] {
+    position: relative;
+    isolation: isolate;
+    transform-origin: center;
+    will-change: scale, translate;
+    -webkit-tap-highlight-color: transparent;
 
-    // ведущий край бежит быстрее, догоняющий тянется — плашка «вытягивается» по пути
-    &[data-dir="right"] {
-      transition:
-        left 0.22s var(--ease-spring),
-        right 0.34s cubic-bezier(0.32, 0.72, 0.2, 1);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      background: radial-gradient(
+        130% 140% at var(--glass-x, 50%) var(--glass-y, 50%),
+        rgb(255 255 255 / 0.55),
+        rgb(255 255 255 / 0.14) 45%,
+        transparent 72%
+      );
     }
 
-    &[data-dir="left"] {
-      transition:
-        left 0.34s cubic-bezier(0.32, 0.72, 0.2, 1),
-        right 0.22s var(--ease-spring);
+    // коснулись — свет загорается сразу, как в iOS; отпустили — гаснет плавно
+    &[data-pressed]::after {
+      opacity: 1;
+      transition-duration: 0.06s;
+    }
+
+    [data-theme="dark"] &::after {
+      background: radial-gradient(
+        130% 140% at var(--glass-x, 50%) var(--glass-y, 50%),
+        rgb(255 255 255 / 0.22),
+        rgb(255 255 255 / 0.07) 45%,
+        transparent 72%
+      );
     }
 
     @media (prefers-reduced-motion: reduce) {
-      transition: none;
+      will-change: auto;
     }
+  }
+
+  // Пузырёк значения над бегунком ползунка: виден, пока тянешь или держишь
+  .glass-bubble {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    z-index: 3;
+    translate: -50% 0;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    box-shadow: var(--shadow-2);
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.8;
+    transition:
+      opacity 0.16s ease,
+      scale 0.26s var(--ease-spring-bouncy);
+  }
+
+  [data-dragging] .glass-bubble {
+    opacity: 1;
+    scale: 1;
   }
 }
