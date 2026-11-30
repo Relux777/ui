@@ -15,6 +15,15 @@ import {
   Seg,
 } from "../../../../_docs/builder";
 import type { CssMap } from "../../../../_docs/class-css";
+import {
+  CUSTOM_PRESETS,
+  type CustomPreset,
+  colorShadow,
+  SHADOW_LEVELS,
+  SHADOW_TOKENS,
+  type ShadowLevel,
+  type ShadowToken,
+} from "./_classes";
 
 const SHADOWS = [
   "shadow-1",
@@ -106,8 +115,21 @@ const SWATCH =
 const CHECKER =
   "conic-gradient(#c8c8c8 25%, transparent 0 50%, #c8c8c8 0 75%, transparent 0)";
 
+// пресеты своей тени: без неё, чистый цвет токена, кольцо, внутренняя, две тени
+const PRESETS = [
+  { id: "none", title: "нет" },
+  { id: "color", title: "цвет" },
+  { id: "ring", title: "кольцо" },
+  { id: "inset", title: "внутренняя" },
+  { id: "double", title: "двойная" },
+] as const;
+type PresetId = (typeof PRESETS)[number]["id"];
+
 export function ShadowBuilder({ css }: { css: CssMap }) {
   const [shadow, setShadow] = useState("shadow-4");
+  const [preset, setPreset] = useState<PresetId>("none");
+  const [token, setToken] = useState<ShadowToken>("accent");
+  const [level, setLevel] = useState<ShadowLevel>(40);
   const [fond, setFond] = useState<Fond>("white");
   const [color, setColor] = useState<Color>("surface");
   const [el, setEl] = useState<Element>("button");
@@ -115,23 +137,32 @@ export function ShadowBuilder({ css }: { css: CssMap }) {
   const c = COLORS.find((x) => x.id === color) ?? COLORS[0];
   const f = FONDS.find((x) => x.id === fond) ?? FONDS[0];
 
+  // выбранная тень: готовая shadow-4 или своя, собранная из токена и прозрачности
+  const customClass =
+    preset === "none"
+      ? ""
+      : preset === "color"
+        ? colorShadow(token, level)
+        : CUSTOM_PRESETS[preset as CustomPreset];
+  const shadowClass = customClass || shadow;
+
   const element =
     el === "svg" ? (
       <span
-        className={`size-56 br-[100%] grid place-items-center ${c.bg} ${c.text} ${shadow}`}
+        className={`size-56 br-[100%] grid place-items-center ${c.bg} ${c.text} ${shadowClass}`}
       >
         <Layers width={24} height={24} aria-hidden="true" />
       </span>
     ) : (
       <button
         type="button"
-        className={`px-20 py-10 br-full ${c.bg} ${c.text} ${shadow} font-13 font-w-600`}
+        className={`px-20 py-10 br-full ${c.bg} ${c.text} ${shadowClass} font-13 font-w-600`}
       >
         Кнопка
       </button>
     );
 
-  const cls = `${c.bg} ${c.text} ${shadow}`;
+  const cls = `${c.bg} ${c.text} ${shadowClass}`;
   const code = (attr: "className" | "class") =>
     el === "svg"
       ? `<span ${attr}="${cls}">…</span>`
@@ -169,6 +200,65 @@ export function ShadowBuilder({ css }: { css: CssMap }) {
               ))}
             </div>
           </Field>
+          <Field
+            label="Своя тень"
+            note={
+              preset === "none"
+                ? "нет"
+                : preset === "color"
+                  ? `${token} · ${level}%`
+                  : preset
+            }
+          >
+            <div className="flex flex-wrap gap-4 p-3 br-xl bg-foreground/5">
+              {PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={preset === p.id}
+                  onClick={() => setPreset(p.id)}
+                  className={CHIP}
+                >
+                  {p.title}
+                </button>
+              ))}
+            </div>
+          </Field>
+          {preset === "color" ? (
+            <>
+              <Field label="Токен тени" note={token}>
+                <div className="flex gap-8">
+                  {SHADOW_TOKENS.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      title={t}
+                      aria-label={t}
+                      aria-pressed={token === t}
+                      onClick={() => setToken(t)}
+                      style={{ background: `var(--${t})` }}
+                      className={SWATCH}
+                    />
+                  ))}
+                </div>
+              </Field>
+              <Field label="Сила" note={`${level}%`}>
+                <div className="flex flex-wrap gap-4 p-3 br-xl bg-foreground/5">
+                  {SHADOW_LEVELS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={level === n}
+                      onClick={() => setLevel(n)}
+                      className={CHIP}
+                    >
+                      {n}%
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            </>
+          ) : null}
           <Field label="Фон" note={f.title}>
             <div className="flex gap-8">
               {FONDS.map((x) => (
@@ -215,7 +305,7 @@ export function ShadowBuilder({ css }: { css: CssMap }) {
       }
       preview={
         <Canvas className="min-h-180">
-          <ClassStyle css={css} classes={[shadow]} />
+          <ClassStyle css={css} classes={[shadowClass]} />
           <div className="grid grid-cols-2 overflow-hidden br-lg">
             {side("light", "Светлая")}
             {side("dark", "Тёмная")}
