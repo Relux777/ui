@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.11.2 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
+/*! RenDit UI v0.11.3 | MIT | основа: токены обеих тем, сброс, база, .container, .row, компоненты */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -1003,7 +1003,7 @@
     z-index: 10;
   }
   .lg-track[data-lifted] .lg-track__glass::after {
-    opacity: 0.7;
+    opacity: 0.42;
     transition-duration: 120ms;
   }
   .lg-track__item {
@@ -1076,7 +1076,8 @@
   .lg-track__select {
     z-index: 1;
     background: var(--lg-track-selection);
-    opacity: calc(1 - var(--lg-lift) * 2.2);
+    opacity: calc(1 - var(--lg-lift) * 6);
+    transition: opacity 0.09s linear;
   }
   .lg-track__lens {
     opacity: 0;
@@ -1163,6 +1164,30 @@
     .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
       transition: none;
     }
+  }
+  .lg-track[data-liquid-glass].lg-track[data-lg-copy] > .lg-track__item {
+    color: var(--lg-track-active, var(--lg-accent));
+  }
+  .lg-track[data-liquid-glass].lg-track[data-lg-copy] .lg-nav__label {
+    background: none;
+    color: var(--lg-track-active, var(--lg-accent));
+    -webkit-text-fill-color: currentColor;
+  }
+  .lg-track[data-liquid-glass].lg-track[data-lg-copy] .lg-nav__icon svg {
+    fill: currentColor;
+  }
+  [data-lg-copy] > .lg-track__glass,
+  [data-lg-copy] > .lg-track__select {
+    visibility: hidden;
+  }
+  .lg-track[data-lifted]:not([data-lg-copy]) > .lg-track__item :is(.lg-nav__label, .lg-nav__icon) {
+    -webkit-mask: var(--lg-content-hide, none);
+    mask: var(--lg-content-hide, none);
+    -webkit-mask-composite: source-out, source-over, source-over, source-over;
+    mask-composite: subtract, add, add, add;
+  }
+  .lg-track:not([data-lifted]) .lg-track__lens > .lg-mirror {
+    visibility: hidden;
   }
 }
 @layer components {

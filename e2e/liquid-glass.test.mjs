@@ -294,6 +294,126 @@ test("таб-бар: зажал активный и перетянул — ли�
   await page.close();
 });
 
+test("таб-бар: под линзой иконка и подпись активного цвета", async () => {
+  const page = await open();
+  await page.eval(
+    `document.querySelector('.lg-track--tabbar').scrollIntoView({ block: 'center' })`,
+  );
+  await page.waitFor(`(() => {
+    const r = document.querySelector('.lg-track--tabbar').getBoundingClientRect();
+    return r.top > 40 && r.bottom < innerHeight - 40;
+  })()`);
+  const points = await page.eval(`(() => {
+    const tabs = [...document.querySelectorAll('.lg-track--tabbar > [role=tab]')];
+    const a = tabs[0].getBoundingClientRect();
+    const b = tabs[1].getBoundingClientRect();
+    return { ax: a.left + a.width / 2, ay: a.top + a.height / 2, bx: b.left + b.width / 2, by: b.top + b.height / 2 };
+  })()`);
+  await press(page, { x: points.ax, y: points.ay });
+  await sleep(250);
+  await move(page, { x: points.bx - 6, y: points.by });
+  await sleep(500);
+
+  const under = await page.eval(`(() => {
+    const lens = document.querySelector('.lg-track--tabbar .lg-track__lens');
+    const copyItems = [...lens.querySelectorAll('.lg-mirror [data-lg-item]')];
+    const hovered = copyItems.find((i) => i.textContent.trim() === 'Поиск');
+    const realPreview = document.querySelector('.lg-track--tabbar [data-lg-preview]');
+    return {
+      copyItems: copyItems.length,
+      copyColor: copyItems[0] ? getComputedStyle(copyItems[0]).color : null,
+      copyIcon: hovered?.querySelector('svg') ? getComputedStyle(hovered.querySelector('svg')).fill : null,
+      copyLabel: hovered?.querySelector('.lg-nav__label') ? getComputedStyle(hovered.querySelector('.lg-nav__label')).color : null,
+      realPreview: realPreview?.textContent?.trim(),
+      realPreviewColor: realPreview ? getComputedStyle(realPreview).color : null,
+      mask: realPreview ? getComputedStyle(realPreview.querySelector('.lg-nav__icon')).maskImage : "",
+    };
+  })()`);
+
+  assert.ok(under.copyItems >= 4, "в копии линзы все пункты");
+  assert.equal(
+    under.realPreview,
+    "Поиск",
+    "под линзой — пункт, на который навели",
+  );
+  // иконка в копии красится в активный цвет (раньше оставалась тёмной)
+  assert.notEqual(under.copyIcon, null, "в копии есть иконка");
+  assert.equal(
+    under.copyIcon,
+    under.copyColor,
+    "иконка копии того же цвета, что пункт",
+  );
+  assert.equal(
+    under.copyLabel,
+    under.copyColor,
+    "подпись копии того же цвета, что пункт",
+  );
+  assert.equal(
+    under.realPreviewColor,
+    under.copyColor,
+    "настоящий пункт под линзой того же цвета",
+  );
+  assert.match(
+    under.mask,
+    /gradient/,
+    "у настоящей иконки маска по следу линзы",
+  );
+
+  await release(page, { x: points.bx - 6, y: points.by });
+  await page.waitFor(
+    `!document.querySelector('.lg-track--tabbar').hasAttribute('data-lifted')`,
+  );
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("таб-бар: на отпускании линза гаснет раньше плашки выбора", async () => {
+  const page = await open();
+  await page.eval(
+    `document.querySelector('.lg-track--tabbar').scrollIntoView({ block: 'center' })`,
+  );
+  await page.waitFor(`(() => {
+    const r = document.querySelector('.lg-track--tabbar').getBoundingClientRect();
+    return r.top > 40 && r.bottom < innerHeight - 40;
+  })()`);
+  const points = await page.eval(`(() => {
+    const tabs = [...document.querySelectorAll('.lg-track--tabbar > [role=tab]')];
+    const a = tabs[0].getBoundingClientRect();
+    const b = tabs[2].getBoundingClientRect();
+    return { ax: a.left + a.width / 2, ay: a.top + a.height / 2, bx: b.left + b.width / 2, by: b.top + b.height / 2 };
+  })()`);
+  await press(page, { x: points.ax, y: points.ay });
+  await sleep(250);
+  await move(page, { x: points.bx, y: points.by });
+  await sleep(350);
+  await release(page, { x: points.bx, y: points.by });
+
+  const frames = await page.eval(`(async () => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const select = track.querySelector('.lg-track__select');
+    const lens = track.querySelector('.lg-track__lens');
+    const out = [];
+    const start = performance.now();
+    while (performance.now() - start < 1500) {
+      await new Promise((r) => requestAnimationFrame(r));
+      out.push({
+        select: Number(getComputedStyle(select).opacity),
+        lens: Number(getComputedStyle(lens).opacity),
+      });
+    }
+    return out;
+  })()`);
+
+  // «мутного» нахлёста нет: полупрозрачных плашки и линзы одновременно не бывает
+  const muddy = frames.filter((f) => f.select > 0.25 && f.lens > 0.25).length;
+  assert.equal(muddy, 0, `кадров с двумя полупрозрачными плашками: ${muddy}`);
+  const last = frames.at(-1);
+  assert.ok(last.select > 0.95, `плашка выбора проявилась: ${last.select}`);
+  assert.ok(last.lens < 0.05, `линза погасла: ${last.lens}`);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("таб-бар: подписи, иконки и роли на месте", async () => {
   const page = await open();
   assert.deepEqual(await tabsIn(page, "tabbar"), [

@@ -2,7 +2,7 @@
 // произвольным значением shadow-[…]: цвет токена, прозрачность, кольцо, внутренняя, несколько слоёв.
 // Готовые токены — в settings/_shadows.scss.
 
-import { classCss } from "../../../../_docs/class-css";
+import { browserEngine, classCss } from "../../../../_docs/class-css";
 import {
   ClassPage,
   classPageMetadata,
@@ -14,7 +14,7 @@ import type { TocItem } from "../../../../_docs/toc";
 import { ShadowBuilder } from "./_builder";
 import {
   BODY_CLASSES,
-  CUSTOM_CLASSES,
+  COMPLEX_CLASSES,
   SHADOW_CLASSES,
   TABLE_CLASSES,
 } from "./_classes";
@@ -29,14 +29,14 @@ const TOC: TocItem[] = [
   { id: "height", title: "Высота" },
   { id: "glass", title: "Стекло" },
   { id: "color", title: "Свой цвет" },
+  { id: "complex", title: "Сложные тени" },
   { id: "own", title: "Свои тени" },
 ];
 
 export default async function ShadowsPage() {
-  const css = await classCss([
-    ...SHADOW_CLASSES,
-    ...BODY_CLASSES,
-    ...CUSTOM_CLASSES,
+  const [css, engine] = await Promise.all([
+    classCss([...SHADOW_CLASSES, ...BODY_CLASSES, ...COMPLEX_CLASSES]),
+    browserEngine(),
   ]);
   return (
     <ClassPage
@@ -48,8 +48,9 @@ export default async function ShadowsPage() {
           больше номер. <Code>shadow-7</Code> и <Code>shadow-9</Code> — стекло,{" "}
           <Code>shadow-8</Code>, <Code>shadow-10…12</Code> — мягкие тени из
           ReluxCode. Своя тень — любым <Code>box-shadow</Code> через{" "}
-          <Code>shadow-[…]</Code>: цвет токена, прозрачность, кольцо, внутренняя
-          или несколько слоёв. В тёмной теме тени темнее и заметнее.
+          <Code>shadow-[…]</Code>: в конструкторе — любой цвет палитры,
+          прозрачность, сдвиги, размытие, растяжение, внутренняя тень и до трёх
+          слоёв сразу. В тёмной теме тени темнее и заметнее.
         </>
       }
     >
@@ -59,7 +60,7 @@ export default async function ShadowsPage() {
         lead="Выберите тень, элемент и тему — превью и CSS внизу. «Своя тень» собирает box-shadow из токена и прозрачности. «Система» — как на сайте."
         className="relative z-1"
       >
-        <ShadowBuilder css={css} />
+        <ShadowBuilder css={css} engine={engine} />
       </Part>
 
       <Part
@@ -213,6 +214,71 @@ export default async function ShadowsPage() {
           Меньше нуля — «размыть наружу»: отрицательный spread (
           <Code>-12px</Code>) делает тень мягче и не вылезает за карточку.
         </Callout>
+      </Part>
+
+      <Part
+        id="complex"
+        title="Сложные тени"
+        lead={
+          <>
+            В одном <Code>box-shadow</Code> можно совместить сколько угодно
+            слоёв: кромку изнутри, близкую тень и далёкое свечение. Ниже —
+            готовые рецепты, которые легко повторить в конструкторе.
+          </>
+        }
+      >
+        <Example
+          title="Неоморфизм"
+          note="Свет сверху-слева, тень снизу-справа — элемент будто выдавлен из поверхности."
+          code={`<div class="p-20 br-2xl bg-surface shadow-[6px_6px_14px_rgb(0_0_0/0.18),-6px_-6px_14px_rgb(255_255_255/0.85)]">…</div>`}
+        >
+          <div className="p-24 br-2xl bg-surface shadow-[6px_6px_14px_rgb(0_0_0/0.18),-6px_-6px_14px_rgb(255_255_255/0.85)] grid gap-6 place-items-center font-13 font-mono">
+            неоморфизм
+          </div>
+        </Example>
+
+        <Example
+          title="Стеклянная карточка"
+          note="Кромка изнутри, близкая тень для контакта и далёкое цветное свечение."
+          code={`<div class="p-20 br-2xl bg-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_1px_2px_rgb(0_0_0/0.08),0_16px_40px_-16px_color-mix(in_oklab,var(--secondary)_45%,transparent)]">…</div>`}
+        >
+          <div className="p-24 br-2xl bg-surface shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_1px_2px_rgb(0_0_0/0.08),0_16px_40px_-16px_color-mix(in_oklab,var(--secondary)_45%,transparent)] grid gap-6 place-items-center font-13 font-mono">
+            стекло
+          </div>
+        </Example>
+
+        <Example
+          title="Светящаяся кнопка"
+          note="Тонкое кольцо в цвет и мягкое свечение под кнопкой."
+          code={`<button class="px-20 py-10 br-full bg-surface shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_8px_28px_-8px_color-mix(in_oklab,var(--accent)_70%,transparent)] font-13 font-w-600">Кнопка</button>`}
+        >
+          <button
+            type="button"
+            className="px-20 py-10 br-full bg-surface shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_8px_28px_-8px_color-mix(in_oklab,var(--accent)_70%,transparent)] font-13 font-w-600"
+          >
+            Светится
+          </button>
+        </Example>
+
+        <Example
+          title="Стопка карточек"
+          note="Три слоя с растущим размытием — мягкая «глубина» без резких краёв."
+          code={`<div class="p-20 br-2xl bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_12px_-4px_rgb(0_0_0/0.12),0_18px_32px_-12px_rgb(0_0_0/0.18)]">…</div>`}
+        >
+          <div className="p-24 br-2xl bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_12px_-4px_rgb(0_0_0/0.12),0_18px_32px_-12px_rgb(0_0_0/0.18)] grid gap-6 place-items-center font-13 font-mono">
+            стопка
+          </div>
+        </Example>
+
+        <Example
+          title="Вдавленная"
+          note="Внутренняя тень сверху и светлая кромка снизу — «вжато» в страницу."
+          code={`<div class="p-20 br-2xl bg-surface shadow-[inset_0_2px_6px_rgb(0_0_0/0.18),inset_0_-1px_0_rgb(255_255_255/0.6)]">…</div>`}
+        >
+          <div className="p-24 br-2xl bg-surface shadow-[inset_0_2px_6px_rgb(0_0_0/0.18),inset_0_-1px_0_rgb(255_255_255/0.6)] grid gap-6 place-items-center font-13 font-mono">
+            вдавленная
+          </div>
+        </Example>
       </Part>
 
       <Part id="own" title="Свои тени">

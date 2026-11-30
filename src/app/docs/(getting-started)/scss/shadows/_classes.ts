@@ -1,5 +1,6 @@
-// Классы страницы «Тени»: для конструктора (SHADOW_CLASSES) и таблицы «класс → CSS» (TABLE_CLASSES).
-// CSS считает движок при сборке страницы.
+// Классы страницы «Тени»: таблица, заготовки конструктора и CSS примеров.
+// Классы примеров считает движок при сборке страницы (classCss), а тень из конструктора
+// собирается на лету и получает CSS прямо из выбранных значений — см. _builder.tsx.
 
 export const SHADOW_CLASSES = [
   "shadow-1",
@@ -20,45 +21,20 @@ export const SHADOW_CLASSES = [
   "shadow-none",
 ];
 
-// ── свои тени: обычный box-shadow произвольным значением ────────────────────
-// Класс shadow-[…] отдаёт цвет/размеры как есть; «_» в нём — пробел. Готовые токены
-// --shadow-1…12 можно смешивать со своими слоями в одном значении.
+// ── примеры сложных теней на странице ───────────────────────────────────────
+// Каждый — обычный box-shadow из нескольких слоёв; «_» в классе — пробел.
 
-export const SHADOW_TOKENS = [
-  "accent",
-  "secondary",
-  "success",
-  "danger",
-] as const;
-export type ShadowToken = (typeof SHADOW_TOKENS)[number];
-
-/** Сила цветной тени в процентах токена: чем больше, тем плотнее свечение. */
-export const SHADOW_LEVELS = [25, 40, 60] as const;
-export type ShadowLevel = (typeof SHADOW_LEVELS)[number];
-
-/** Класс цветной тени: цвет токена + прозрачность, меняется вместе с темой. */
-export const colorShadow = (token: ShadowToken, level: ShadowLevel) =>
-  `shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--${token})_${level}%,transparent)]`;
-
-// пресеты конструктора: своя тень выключается, включается цветом, кольцом, внутрь или двумя слоями
-export const CUSTOM_PRESETS = {
-  ring: "shadow-[var(--shadow-4),0_0_0_3px_color-mix(in_oklab,var(--accent)_40%,transparent)]",
-  inset:
-    "shadow-[inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-1px_0_rgb(0_0_0/0.25)]",
-  double:
-    "shadow-[0_1px_2px_rgb(0_0_0/0.2),0_12px_24px_-12px_var(--secondary)]",
-} as const;
-export type CustomPreset = keyof typeof CUSTOM_PRESETS;
-
-/** Всё, что конструктор может показать: матрица цветов и пресеты. */
-export const CUSTOM_CLASSES = [
-  ...SHADOW_TOKENS.flatMap((token) =>
-    SHADOW_LEVELS.map((level) => colorShadow(token, level)),
-  ),
-  ...Object.values(CUSTOM_PRESETS),
-  // один цвет без примеси и вариант для тёмной темы — как на странице
-  "shadow-[0_10px_30px_-12px_var(--accent)]",
-  "dark:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--accent)_45%,transparent)]",
+export const COMPLEX_CLASSES = [
+  // неоморфизм: свет сверху-слева, тень снизу-справа
+  "shadow-[6px_6px_14px_rgb(0_0_0/0.18),-6px_-6px_14px_rgb(255_255_255/0.85)]",
+  // стеклянная карточка: кромка изнутри, близкая тень, далёкое свечение
+  "shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_1px_2px_rgb(0_0_0/0.08),0_16px_40px_-16px_color-mix(in_oklab,var(--secondary)_45%,transparent)]",
+  // светящаяся кнопка: тонкое кольцо и мягкое цветное свечение
+  "shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent),0_8px_28px_-8px_color-mix(in_oklab,var(--accent)_70%,transparent)]",
+  // стопка карточек: три слоя с растущим размытием уходят вниз
+  "shadow-[0_1px_2px_rgb(0_0_0/0.12),0_6px_12px_-4px_rgb(0_0_0/0.12),0_18px_32px_-12px_rgb(0_0_0/0.18)]",
+  // вдавленная: внутренняя тень сверху и светлая кромка снизу
+  "shadow-[inset_0_2px_6px_rgb(0_0_0/0.18),inset_0_-1px_0_rgb(255_255_255/0.6)]",
 ];
 
 export const TABLE_CLASSES = [

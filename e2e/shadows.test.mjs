@@ -8,6 +8,10 @@ import { launch, sleep, unavailable, warm } from "./browser.mjs";
 const skip = await unavailable();
 const PAGE = "/docs/scss/shadows";
 
+// выражение «раздел с таким id»: секция вокруг якоря или его родитель
+const sectionExpr = (id) =>
+  `(document.getElementById('${id}').closest('section') ?? document.getElementById('${id}').parentElement)`;
+
 describe("страница теней", { skip: skip ?? false }, () => {
   let browser;
   before(async () => {
@@ -24,14 +28,10 @@ describe("страница теней", { skip: skip ?? false }, () => {
     return page;
   }
 
-  // содержимое раздела по id
-  const SECTION = (id) =>
-    `(document.getElementById('${id}').closest('section') ?? document.getElementById('${id}').parentElement)`;
-
   test("цвет тени: четыре токена дают четыре разных свечения", async () => {
     const page = await open();
     const result = await page.eval(`(() => {
-      const section = ${SECTION("color")};
+      const section = ${sectionExpr("color")};
       const cards = [...section.querySelectorAll("div")].filter((c) =>
         c.className.includes("shadow-[0_12px_32px_-12px_var(--"),
       );
@@ -64,7 +64,7 @@ describe("страница теней", { skip: skip ?? false }, () => {
   test("прозрачность: 25% светлее 40%, 60% плотнее", async () => {
     const page = await open();
     const alphas = await page.eval(`(() => {
-      const section = ${SECTION("color")};
+      const section = ${sectionExpr("color")};
       const cards = [...section.querySelectorAll("div")].filter(
         (c) =>
           c.className.includes("shadow-[0_12px_32px_-12px_color-mix") &&
@@ -85,7 +85,7 @@ describe("страница теней", { skip: skip ?? false }, () => {
   test("слои: кольцо даёт два слоя, внутренняя содержит inset", async () => {
     const page = await open();
     const result = await page.eval(`(() => {
-      const section = ${SECTION("color")};
+      const section = ${sectionExpr("color")};
       const countLayers = (shadow) => {
         let depth = 0;
         let layers = 1;
@@ -134,71 +134,147 @@ describe("страница теней", { skip: skip ?? false }, () => {
     await page.close();
   });
 
-  test("конструктор: своя тень попадает в код и превью", async () => {
-    const page = await open();
-    const click = (text) =>
-      page.eval(`(() => {
-        const section = ${SECTION("builder")};
-        const b = [...section.querySelectorAll('button')].find((x) => x.textContent.trim() === '${text}');
-        if (!b) throw new Error('нет кнопки ${text}');
-        b.click();
-      })()`);
+  const builderExpr = (id) =>
+    `(document.getElementById('${id}').closest('section') ?? document.body)`;
 
-    await click("цвет");
-    await sleep(400);
-    const color = await page.eval(`(() => {
-      const section = ${SECTION("builder")};
-      const button = document.querySelector('[data-preview] button');
-      return {
-        inCode: (section.querySelector('pre')?.textContent ?? '').includes(
-          'shadow-[0_12px_32px_-12px_color-mix',
-        ),
-        inPreviewClass: button.className.includes(
-          'shadow-[0_12px_32px_-12px_color-mix',
-        ),
-        preview: getComputedStyle(button).boxShadow,
-      };
+  // клик по кнопке внутри конструктора по её тексту
+  const clickIn = (page, text) =>
+    page.eval(`(() => {
+      const root = ${builderExpr("builder")};
+      const b = [...root.querySelectorAll('button')].find((x) => x.textContent.trim() === '${text}');
+      if (!b) throw new Error('нет кнопки ${text}');
+      b.click();
     })()`);
-    assert.ok(color.inCode, "класс своей тени виден в коде");
-    assert.ok(color.inPreviewClass, "класс стоит на элементе превью");
-    assert.match(color.preview, /0px 12px 32px -12px/, "превью со своей тенью");
-    assert.notEqual(color.preview, "none");
 
-    await click("60%");
-    await sleep(400);
-    const stronger = await page.eval(
-      `getComputedStyle(document.querySelector('[data-preview] button')).boxShadow`,
-    );
-    assert.notEqual(stronger, color.preview, "сила меняет цвет тени");
+  // превью конструктора: кнопка внутри холста
+  const PREVIEW = "document.querySelector('[data-preview] button')";
+  const previewClass = (page) => page.eval(`${PREVIEW}.className`);
+  const previewShadow = (page) =>
+    page.eval(`getComputedStyle(${PREVIEW}).boxShadow`);
 
-    await click("кольцо");
+  test("конструктор: готовая тень ставится классом", async () => {
+    const page = await open();
+    await clickIn(page, "6");
     await sleep(400);
     assert.ok(
-      await page.eval(`(() => {
-        const shadow = getComputedStyle(document.querySelector('[data-preview] button')).boxShadow;
-        let depth = 0;
-        let layers = 1;
-        for (const ch of shadow) {
-          if (ch === '(') depth++;
-          else if (ch === ')') depth--;
-          else if (ch === ',' && depth === 0) layers++;
-        }
-        return layers >= 2;
-      })()`),
-      "пресет «кольцо» даёт несколько слоёв",
+      (await previewClass(page)).includes("shadow-6"),
+      "класс на превью",
     );
+    assert.notEqual(await previewShadow(page), "none", "тень нарисована");
+    await clickIn(page, "none");
+    await sleep(300);
+    assert.equal(await previewShadow(page), "none", "shadow-none убирает тень");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
 
-    await click("нет");
+  test("конструктор: своя тень — ползунки, палитра, слои", async () => {
+    const page = await open();
+    await clickIn(page, "Своя");
     await sleep(400);
-    const reset = await page.eval(`(() => {
-      const button = document.querySelector('[data-preview] button');
+
+    const controls = await page.eval(`(() => {
+      const root = ${builderExpr("builder")};
+      const names = [...root.querySelectorAll('input[type=range]')].map((i) =>
+        i.getAttribute('aria-label'),
+      );
       return {
-        custom: button.className.includes('shadow-['),
-        token: button.className.includes('shadow-4'),
+        ranges: names,
+        swatches: root.querySelectorAll('button[aria-label][style*="background"]').length,
+        search: !!root.querySelector('input[type=search]'),
+        presets: ['Мягкая', 'Неоморф', 'Свечение', 'Кольцо', 'Вдавленная'].filter(
+          (title) => [...root.querySelectorAll('button')].some((b) => b.textContent.trim() === title),
+        ).length,
       };
     })()`);
-    assert.equal(reset.custom, false, "«нет» убирает свою тень с превью");
-    assert.equal(reset.token, true, "возвращается готовая shadow-4");
+    assert.deepEqual(controls.ranges, [
+      "Сдвиг по X",
+      "Сдвиг по Y",
+      "Размытие",
+      "Растяжение",
+      "Прозрачность",
+    ]);
+    assert.ok(
+      controls.swatches > 150,
+      `все цвета палитры: ${controls.swatches}`,
+    );
+    assert.ok(controls.search, "поиск по цвету");
+    assert.equal(controls.presets, 5, "пять заготовок");
+
+    // прозрачность: ползунок меняет и класс, и тень
+    const before = await previewShadow(page);
+    await page.eval(`(() => {
+      const input = [...${builderExpr("builder")}.querySelectorAll('input[type=range]')].find(
+        (i) => i.getAttribute('aria-label') === 'Прозрачность',
+      );
+      // React слушает input, но value надо ставить нативным сеттером — иначе он не заметит
+      const setValue = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      ).set;
+      setValue.call(input, String(input.max));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await sleep(400);
+    assert.notEqual(
+      await previewShadow(page),
+      before,
+      "прозрачность меняет тень",
+    );
+    assert.match(
+      await previewClass(page),
+      /_100%|var\(--accent\)/,
+      "100% — чистый токен",
+    );
+
+    // цвет из палитры
+    await page.eval(`(() => {
+      const root = ${builderExpr("builder")};
+      const swatch = [...root.querySelectorAll('button[aria-label="secondary"][style*="background"]')][0];
+      swatch.click();
+    })()`);
+    await sleep(400);
+    assert.match(
+      await previewClass(page),
+      /var\(--secondary\)/,
+      "цвет из палитры в классе",
+    );
+
+    // второй слой
+    await page.eval(
+      `[...${builderExpr("builder")}.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Добавить слой').click()`,
+    );
+    await sleep(400);
+    const layers = await page.eval(`(() => {
+      const shadow = getComputedStyle(${PREVIEW}).boxShadow;
+      let depth = 0;
+      let count = 1;
+      for (const ch of shadow) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        else if (ch === ',' && depth === 0) count++;
+      }
+      return count;
+    })()`);
+    assert.ok(layers >= 2, `в тени два слоя: ${layers}`);
+
+    // внутренняя тень
+    await page.eval(
+      `[...${builderExpr("builder")}.querySelectorAll('[role=switch]')][0].click()`,
+    );
+    await sleep(400);
+    assert.match(await previewClass(page), /inset_/, "inset в классе");
+    assert.match(await previewShadow(page), /inset/, "inset в тени");
+
+    // заготовка меняет все слои
+    await clickIn(page, "Неоморф");
+    await sleep(400);
+    assert.match(
+      await previewClass(page),
+      /6px_6px_14px/,
+      "заготовка «Неоморф»",
+    );
     assert.deepEqual(page.errors, []);
     await page.close();
   });
