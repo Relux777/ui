@@ -14,6 +14,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Slider } from "@/components/ui/Slider";
 import { useDocsPlatform, usesJsx } from "../docs/_platform";
 import type { CssMap } from "./class-css";
 import {
@@ -183,18 +184,20 @@ export function Range({
   onChange: (value: string) => void;
   label: string;
 }) {
-  const i = Math.max(0, values.indexOf(value));
+  // Конструкторы выбирают из готового списка: ползунок ходит по индексам, а наружу отдаёт строку
+  const index = Math.max(0, values.indexOf(value));
   return (
-    <input
-      type="range"
-      aria-label={label}
-      aria-valuetext={value}
+    <Slider
+      value={index}
       min={0}
       max={values.length - 1}
       step={1}
-      value={i}
-      onChange={(e) => onChange(values[Number(e.target.value)])}
-      className="w-full [accent-color:var(--secondary)]"
+      label={label}
+      format={() => value}
+      onChange={(next) => {
+        const picked = values[next];
+        if (picked !== undefined) onChange(picked);
+      }}
     />
   );
 }

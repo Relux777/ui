@@ -782,12 +782,13 @@ describe("страницы компонентов", { skip: skip ?? false }, () 
       })()`,
     );
 
-    // сила размытия — ползунком (12px)
+    // сила размытия — ползунком (12px). Окно открыто (страница под ним inert), поэтому
+    // событие клавиши шлём прямо на ползунок: React ловит его делегированием
     await page.eval(`(() => {
-      const el = document.querySelector('input[aria-label="Сила размытия"]');
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-      set.call(el, '2');
-      el.dispatchEvent(new Event('input', { bubbles: true }));
+      const s = document.querySelector('[role=slider][aria-label="Сила размытия"]');
+      for (const key of ['Home', 'ArrowRight', 'ArrowRight']) {
+        s.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      }
     })()`);
     await page.waitFor(
       `document.querySelector('${PREVIEW} dialog').style.getPropertyValue('--modal-blur') === '12px'`,

@@ -132,6 +132,8 @@ src/app/_docs              блоки документации: DocHeader, Headi
                            Callout, Table, Files, LinkCards, InstallCommand (npm/pnpm/yarn/bun), Toc,
                            Accordion (вопрос-ответ, плавно на WAAPI), FileTree (дерево папок);
                            copy-button.tsx — useCopy/CopyIcon/Copied: один отклик копирования для всех кнопок
+src/components/ui/Slider      ползунок вместо нативного range: трек с заливкой и кружком, зона 44px,
+                              перетаскивание, стрелки/Home/End/PageUp/PageDown, role=slider (используют конструкторы справки)
 src/components/ui/Tilt        3D-наклон карточки за курсором и свет по ней (.tilt, .tilt-light)
 rendit-code/               движок; README.md — справочник классов и вариантов
 ```

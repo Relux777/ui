@@ -175,7 +175,7 @@ describe("страница теней", { skip: skip ?? false }, () => {
 
     const controls = await page.eval(`(() => {
       const root = ${builderExpr("builder")};
-      const names = [...root.querySelectorAll('input[type=range]')].map((i) =>
+      const names = [...root.querySelectorAll('[role=slider]')].map((i) =>
         i.getAttribute('aria-label'),
       );
       return {
@@ -203,19 +203,19 @@ describe("страница теней", { skip: skip ?? false }, () => {
 
     // прозрачность: ползунок меняет и класс, и тень
     const before = await previewShadow(page);
+    // ползунок наш: фокус и End — значение уходит в максимум
     await page.eval(`(() => {
-      const input = [...${builderExpr("builder")}.querySelectorAll('input[type=range]')].find(
-        (i) => i.getAttribute('aria-label') === 'Прозрачность',
-      );
-      // React слушает input, но value надо ставить нативным сеттером — иначе он не заметит
-      const setValue = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        'value',
-      ).set;
-      setValue.call(input, String(input.max));
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
+      [...${builderExpr("builder")}.querySelectorAll('[role=slider]')]
+        .find((i) => i.getAttribute('aria-label') === 'Прозрачность')
+        .focus();
     })()`);
+    await page.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "End",
+      code: "End",
+      windowsVirtualKeyCode: 35,
+      nativeVirtualKeyCode: 35,
+    });
     await sleep(400);
     assert.notEqual(
       await previewShadow(page),

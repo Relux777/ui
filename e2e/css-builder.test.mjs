@@ -95,12 +95,16 @@ describe("CSS-конструктор", { skip: skip ?? false }, () => {
     );
     assert.equal(none, false);
     // 640px нет в шкале готового CSS
-    await page.eval(`(() => {
-      const r = document.querySelector('#builder ~ * input[type=range]');
-      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-      set.call(r, r.max);
-      r.dispatchEvent(new Event('input', { bubbles: true }));
-    })()`);
+    await page.eval(
+      `document.querySelector('#builder ~ * [role=slider]').focus()`,
+    );
+    await page.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "End",
+      code: "End",
+      windowsVirtualKeyCode: 35,
+      nativeVirtualKeyCode: 35,
+    });
     await sleep(200);
     const href = await page.eval(
       `document.querySelector('#builder ~ * a[href^="/docs/css?add="]')?.getAttribute('href')`,

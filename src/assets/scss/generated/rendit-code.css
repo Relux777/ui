@@ -1,4 +1,4 @@
-/*! RenDit Code v0.11.3 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.4 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -1354,6 +1354,9 @@
   }
   .scale-105 {
     scale: 105%;
+  }
+  .scale-110 {
+    scale: 110%;
   }
   .scale-125 {
     scale: 125%;
@@ -3465,6 +3468,9 @@
   }
   .opacity-30 {
     opacity: 0.3;
+  }
+  .opacity-40 {
+    opacity: 0.4;
   }
   .opacity-50 {
     opacity: 0.5;
