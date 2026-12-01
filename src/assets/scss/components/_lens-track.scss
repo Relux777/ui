@@ -1,15 +1,17 @@
 // components/_lens-track.scss
 // Наш движок выбора для таб-бара и сегментов.
-// В покое выбранный пункт подсвечен пилюлей. Коснулись — над ним поднимается стеклянная линза:
-// едет за пальцем (позиция и натяжение приходят из use-selection в --lg-x / --lg-lift / --lg-stretch),
-// подсвечивает пункт под собой, а на отпускании выбор падает в ближайший. Наведение мышью — мягкая
-// волна: линза поднимается на --lg-lift ≈ 0.3 и едет к пункту под курсором.
+// В покое выбранный пункт подсвечен пилюлей, а сами пункты чуть приглушены (opacity .9);
+// наведение мышью линзу больше не поднимает — оно только делает пункт полностью непрозрачным.
+// Коснулись — над пунктом поднимается круглая стеклянная линза: она больше бара и выходит за его
+// верх и низ, едет за пальцем (позиция и натяжение приходят из use-selection в --lg-x / --lg-lift /
+// --lg-stretch), внутри круга — увеличенное содержимое пункта под линзой (его рисует lens-track.tsx
+// по onPreview), а на отпускании выбор падает в ближайший, и круг гаснет.
 // Фон бара статичен: при нажатии не меняются ни цвет, ни размытие — двигаются только пилюля и линза.
-// Линза ничего не размывает: текст под ней остаётся чётким, а фон гнётся только у кромки —
-// SVG-фильтром feDisplacementMap (backdrop-filter: var(--lg-wave)) и только в Chromium,
-// пока линза поднята (атрибут data-lens-wave ставит use-selection).
-// Карта смещения собирается в lens-track.tsx; размеры feImage — в px, под размер линзы
-// (с процентными размерами Chromium карту не грузит и линза темнеет).
+// Середину линза не размывает (blur не добавляем): фон гнётся только у кромки — SVG-фильтром
+// feDisplacementMap (backdrop-filter: var(--lg-wave)) и только в Chromium, пока линза поднята
+// (атрибут data-lens-wave ставит use-selection).
+// Карта смещения собирается в lens-track.tsx (canvas → PNG в feImage); размеры feImage — в px,
+// под размер линзы (с процентными размерами Chromium карту не грузит и линза темнеет).
 // Цвет активного пункта — переменная --lg-active: её можно переопределить на любом треке.
 
 @layer components {
@@ -30,6 +32,10 @@
     --lg-x: 0px;
     --lg-lift: 0;
     --lg-stretch: 1;
+    /** диаметр круглой линзы: больше высоты бара, поэтому круг выходит за верх и низ */
+    --lg-lens: 96px;
+    /** увеличение содержимого пункта внутри круга */
+    --lg-lens-scale: 1.5;
     /** ссылка на SVG-фильтр волны: её ставит lens-track.tsx (url(#lg-wave-…)) */
     --lg-wave: none;
     position: relative;
@@ -93,45 +99,69 @@
     box-shadow: var(--shadow-2);
     pointer-events: none;
     transform: translateX(calc(100% * var(--lg-index, 0)));
-    // линза на наведении поднимается лишь на 0.3 — пилюля при этом не уступает ей место;
-    // уступает только по-настоящему поднятой линзе (0.3…1), чтобы на отпускании плашки
-    // не накладывались друг на друга
+    // пока линза поднята, под ней пилюля не нужна: плашки уступают друг другу, чтобы на отпускании
+    // не накладывались. На жесте линза поднимается на 1, так что пилюля гаснет почти сразу
     opacity: clamp(0, calc(1 - (var(--lg-lift) - 0.3) * 3), 1);
     transition:
       transform 0.34s var(--ease-spring-bouncy),
       opacity 0.1s linear;
   }
 
-  // ── линза ───────────────────────────────────────────────────────────────────
+  // ── линза: круг над пунктом ─────────────────────────────────────────────────
+  // Центр круга — середина активного/перетаскиваемого пункта: --lg-x (левый край слота, px от левого
+  // края контента) + полслота; круг сдвинут на свой радиус, чтобы встать ровно по центру.
+  // Круг «надувается» вместе с подъёмом (--lg-lift) и сжимается на отпускании, а на быстром жесте
+  // чуть вытягивается по ходу (--lg-stretch).
   .lg-track__lens {
     position: absolute;
-    top: calc(var(--lg-pad) - 6px);
-    left: var(--lg-pad);
-    width: calc((100% - var(--lg-pad) * 2) / var(--lg-count, 1));
-    height: calc(100% - var(--lg-pad) * 2 + 12px);
+    top: calc(50% - var(--lg-lens) / 2);
+    left: calc(
+      var(--lg-pad) + (100% - var(--lg-pad) * 2) / (var(--lg-count, 1) * 2) -
+        var(--lg-lens) / 2
+    );
+    width: var(--lg-lens);
+    height: var(--lg-lens);
     z-index: 3;
-    border-radius: 999px;
+    border-radius: 50%;
+    overflow: hidden;
     pointer-events: none;
     translate: var(--lg-x) 0;
-    scale: var(--lg-stretch) 1;
-    opacity: var(--lg-lift);
-    // линза почти прозрачная и ничего не размывает: текст под ней остаётся чётким,
-    // стекло только подсвечивает пункт и даёт кромку
-    background: color-mix(
-      in srgb,
-      rgb(255 255 255 / 0.1) calc(var(--lg-lift) * 100%),
-      transparent
-    );
+    scale: calc(clamp(0, var(--lg-lift), 1) * var(--lg-stretch))
+      clamp(0, var(--lg-lift), 1);
+    opacity: clamp(0, var(--lg-lift), 1);
+    // стекло почти прозрачное: круг только подсвечивает кромку и даёт тень, фон не размывается
+    background: rgb(255 255 255 / 0.1);
     box-shadow:
-      0 8px 24px -14px rgb(0 0 0 / calc(var(--lg-lift) * 0.45)),
-      inset 0 0 0 1px rgb(255 255 255 / calc(var(--lg-lift) * 0.6));
+      0 10px 26px -12px rgb(0 0 0 / 0.4),
+      inset 0 0 0 1px rgb(255 255 255 / 0.5);
     will-change: translate, scale, opacity;
   }
 
+  // Увеличенное содержимое пункта под линзой: та же раскладка, что у пункта, но крупнее.
+  // Круг обрезает его по себе (overflow: hidden + border-radius), поэтому подпись просто уходит
+  // под кромку, а не ломает раскладку.
+  .lg-track__lens-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    height: var(--lg-item-h);
+    color: var(--lg-active);
+    white-space: nowrap;
+    translate: -50% -50%;
+    scale: var(--lg-lens-scale);
+    pointer-events: none;
+  }
+
   // ── волна по кромке линзы (только Chromium) ─────────────────────────────────
-  // Фильтр гнёт фон у самой кромки, середина остаётся без смещения — поэтому текст
-  // под линзой не мажется. Атрибут data-lens-wave ставит use-selection: лишь там, где
-  // url() в backdrop-filter понимают, и только пока линза поднята (--lg-lift > 0).
+  // Фильтр гнёт фон у самой кромки круга, середина остаётся без смещения — поэтому содержимое
+  // под линзой не мажется. Атрибут data-lens-wave ставит use-selection: лишь там, где url()
+  // в backdrop-filter понимают, и только пока линза поднята (--lg-lift > 0).
   // Ссылку на фильтр трек передаёт в --lg-wave; сам фильтр рисует lens-track.tsx.
   .lg-track[data-lens-wave] .lg-track__lens {
     -webkit-backdrop-filter: var(--lg-wave);
@@ -177,17 +207,35 @@
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
-    transition: color 0.24s cubic-bezier(0.32, 0.72, 0.2, 1);
+    // в покое пункты чуть приглушены; выбранный и пункт под мышью — полностью непрозрачные
+    opacity: 0.9;
+    transition:
+      color 0.24s cubic-bezier(0.32, 0.72, 0.2, 1),
+      opacity 0.18s ease;
   }
 
   // иконка красится тем же цветом, что и подпись: активный цвет задаёт --lg-active
-  .lg-track__item svg {
+  .lg-track__item svg,
+  .lg-track__lens-content svg {
     fill: currentColor;
   }
 
-  .lg-track__item[aria-selected="true"],
-  .lg-track__item[data-preview] {
+  // наведение мышью линзу не поднимает — только проявляет пункт; hover не для касания
+  @media (hover: hover) {
+    .lg-track__item:hover {
+      opacity: 1;
+    }
+  }
+
+  .lg-track__item[aria-selected="true"] {
     color: var(--lg-active);
+    opacity: 1;
+  }
+
+  // пункт под линзой: его содержимое «переехало» в круг — в баре оно гаснет вместе с подъёмом
+  // и возвращается, когда круг ушёл (на отпускании preview живёт до конца гашения — use-selection)
+  .lg-track__item[data-preview] > :is(.lg-track__icon, .lg-track__label) {
+    opacity: clamp(0, calc(1 - var(--lg-lift, 0) * 4), 1);
   }
 
   .lg-track__item:focus-visible {
@@ -208,6 +256,13 @@
     text-overflow: ellipsis;
   }
 
+  // подпись внутри круга не обрезаем многоточием — её обрежет сам круг
+  .lg-track__lens-content .lg-track__label {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .lg-track__item,
     .lg-track__pill {
@@ -223,6 +278,11 @@
   }
 
   .lg-track--tabbar .lg-track__item {
+    padding-bottom: 3px;
+  }
+
+  // содержимое круга повторяет раскладку пункта: иконка сверху, подпись снизу
+  .lg-track--tabbar .lg-track__lens-content {
     padding-bottom: 3px;
   }
 
@@ -247,6 +307,10 @@
   .lg-track--segmented {
     --lg-item-h: 36px;
     --lg-item-w: 64px;
+    // бар здесь ниже, поэтому и круг меньше: он всё равно заметно выходит за края
+    --lg-lens: 72px;
+    /** в сегментах внутри круга только подпись — увеличение чуть меньше, чтобы она влезла */
+    --lg-lens-scale: 1.3;
     --lg-active: var(--foreground);
     font-size: 15px;
     font-weight: 500;
@@ -257,6 +321,11 @@
     flex-direction: row;
     gap: 6px;
     padding: 0 16px;
+  }
+
+  .lg-track--segmented .lg-track__lens-content {
+    flex-direction: row;
+    gap: 6px;
   }
 
   @media (width < 620px) {

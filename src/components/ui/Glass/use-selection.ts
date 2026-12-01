@@ -1,13 +1,14 @@
 "use client";
 
 // Выбор с линзой для таб-бара и сегментов — наш движок.
-// В покое выбранный пункт подсвечен пилюлей. Коснулись — над пунктом поднимается стеклянная
-// линза: едет за пальцем (у краёв — резинка, при быстром жесте слегка натягивается), подсвечивает
-// пункт под собой, а на отпускании выбор падает в ближайший. Наведение мышью — та же волна,
-// только мягче: линза чуть поднимается и плавно едет к пункту под курсором, а уйдя — возвращается.
-// Фон бара при этом не меняется: двигаются только пилюля и линза. Середину линза не размывает;
-// по кромке в Chromium работает SVG-волна из lens-track.tsx — отсюда только атрибут data-lens-wave
-// и флаг wave в опциях (фильтр есть, только пока линза поднята).
+// В покое выбранный пункт подсвечен пилюлей, а наведение мышью линзу не поднимает: пункт просто
+// становится полностью непрозрачным (opacity — в _lens-track.scss). Коснулись — над пунктом
+// поднимается круглая стеклянная линза: едет за пальцем (у краёв — резинка, при быстром жесте
+// слегка натягивается), внутри круга — увеличенное содержимое пункта под линзой (индекс отдаём
+// в lens-track через onPreview), а на отпускании выбор падает в ближайший, и линза гаснет.
+// Фон бара при этом не меняется: двигаются только пилюля и линза.
+// Середину линза не размывает; по кромке в Chromium работает SVG-волна из lens-track.tsx —
+// отсюда только атрибут data-lens-wave и флаг wave в опциях (фильтр есть, только пока линза поднята).
 //
 // Всё движение — на наших пружинах (./spring): позиция линзы, подъём и натяжение.
 // В покое линза прозрачна на 0 и ничего не стоит браузеру.
@@ -17,14 +18,17 @@ import { clamp, createSpring, FEELS, feel, rubberband } from "./spring";
 
 const FOLLOW = feel(0.16, 0.86);
 const RISE = feel(0.2, 0.82);
-/** Наведение: линза поднимается не до конца и без отскока — как волна по бару. */
-const HOVER = feel(0.22, 0.92);
-const HOVER_LIFT = 0.3;
+/** подъём линзы на жесте: полный, круг выходит за края бара */
+const PRESS_LIFT = 1;
+/** подъём, на котором линза уже погасла (opacity = --lg-lift) */
+const GONE = 0.02;
 
 type Options = {
   count: number;
   index: number;
   onSelect: (index: number) => void;
+  /** пункт под линзой (null — линзы нет): по нему lens-track рисует содержимое круга */
+  onPreview?: (index: number | null) => void;
   /** SVG-волна по кромке готова (Chromium): включаем фильтр, пока линза поднята */
   wave?: boolean;
 };
@@ -53,7 +57,30 @@ export function useLensTrack(
         (root.clientWidth - pad() * 2) / Math.max(1, latest.current.count),
       );
 
-    // пружины: позиция линзы (px), подъём (0…1), натяжение (множитель scaleX)
+    // пункт под линзой: data-preview в баре (цвет и «переезд» содержимого в круг — в SCSS)
+    // и индекс в lens-track, по которому тот рисует увеличенное содержимое.
+    // На отпускании preview не снимаем сразу: содержимое пункта возвращается, пока линза гаснет.
+    let preview: number | null = null;
+    let untilGone = false;
+    const mark = (index: number | null) => {
+      if (preview === index) return;
+      preview = index;
+      for (const item of items()) {
+        if (index !== null && Number(item.dataset.item) === index)
+          item.dataset.preview = "";
+        else delete item.dataset.preview;
+      }
+      latest.current.onPreview?.(index);
+    };
+
+    let gesture: {
+      id: number;
+      startX: number;
+      from: number;
+      index: number;
+    } | null = null;
+
+    // пружины: позиция линзы (px, от левого края контента), подъём (0…1), натяжение (множитель scaleX)
     const state = { x: 0, lift: 0, stretch: 1 };
     const paint = () => {
       root.style.setProperty("--lg-x", `${state.x.toFixed(2)}px`);
@@ -64,6 +91,11 @@ export function useLensTrack(
         "data-lens-wave",
         latest.current.wave === true && state.lift > 0.01,
       );
+      // линза погасла — возвращаем пункту его содержимое
+      if (!gesture && untilGone && state.lift <= GONE) {
+        untilGone = false;
+        mark(null);
+      }
     };
     const x = createSpring(0, FEELS.swing, (value) => {
       state.x = value;
@@ -98,17 +130,6 @@ export function useLensTrack(
     );
     observer.observe(root);
 
-    // подсветка пункта под линзой — без изменения фона
-    const mark = (index: number | null) => {
-      for (const item of items()) {
-        if (index !== null && Number(item.dataset.item) === index) {
-          item.dataset.preview = "";
-        } else {
-          delete item.dataset.preview;
-        }
-      }
-    };
-
     const indexAt = (clientX: number) => {
       const box = root.getBoundingClientRect();
       return clamp(
@@ -118,55 +139,14 @@ export function useLensTrack(
       );
     };
 
-    let gesture: {
-      id: number;
-      startX: number;
-      from: number;
-      index: number;
-    } | null = null;
-
-    // Наведение мышью — мягкая волна: линза поднимается на HOVER_LIFT и едет к пункту
-    // под курсором; ушёл с бара — возвращается к выбранному. Жест (pointerdown) всегда
-    // сильнее наведения: пока идёт касание или перетаскивание, hover молчит.
-    let hovered: number | null = null;
-    const hover = (index: number | null) => {
-      if (gesture || hovered === index) return;
-      hovered = index;
-      mark(index);
-      if (index === null) {
-        lift.set(0, HOVER);
-        x.set(slotX(latest.current.index), FEELS.swing);
-      } else {
-        lift.set(HOVER_LIFT, HOVER);
-        x.set(slotX(index), FOLLOW);
-      }
-    };
-
-    // мышь ведёт линзу только без нажатой кнопки: на перетаскивании работает move
-    const over = (event: PointerEvent) => {
-      if (gesture || event.pointerType !== "mouse" || event.buttons !== 0)
-        return;
-      const item = (event.target as Element | null)?.closest<HTMLElement>(
-        "[data-item]",
-      );
-      if (!item || !root.contains(item)) {
-        hover(null);
-        return;
-      }
-      const index = Number(item.dataset.item);
-      if (Number.isFinite(index)) hover(index);
-    };
-    const leave = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") hover(null);
-    };
-
     const end = (clientX?: number) => {
       if (!gesture) return;
       const index = clientX === undefined ? gesture.index : indexAt(clientX);
       gesture = null;
       delete root.dataset.pressed;
-      mark(null);
       stretch.set(1);
+      // содержимое пункта под линзой вернётся, когда линза погаснет (paint)
+      untilGone = true;
       lift.set(0, FEELS.settle);
       settle(index);
       if (index !== latest.current.index) latest.current.onSelect(index);
@@ -177,11 +157,10 @@ export function useLensTrack(
 
     const move = (event: PointerEvent) => {
       if (!gesture || event.pointerId !== gesture.id) return;
-      const start = pad();
       const span = slot();
-      const raw = start + (event.clientX - gesture.startX) + gesture.from;
-      const min = start;
-      const max = start + span * (latest.current.count - 1);
+      const raw = event.clientX - gesture.startX + gesture.from;
+      const min = 0;
+      const max = span * (latest.current.count - 1);
       // за краями — резинка: линза не отрывается от бара
       const value =
         raw < min
@@ -214,7 +193,7 @@ export function useLensTrack(
       const index = Number(item.dataset.item);
       if (!Number.isFinite(index)) return;
       root.setPointerCapture(event.pointerId);
-      hovered = null;
+      untilGone = false;
       gesture = {
         id: event.pointerId,
         startX: event.clientX,
@@ -222,7 +201,7 @@ export function useLensTrack(
         index,
       };
       root.dataset.pressed = "";
-      lift.set(1, FEELS.press);
+      lift.set(PRESS_LIFT, FEELS.press);
       x.set(slotX(index), FEELS.press);
       mark(index);
       window.addEventListener("pointermove", move);
@@ -246,15 +225,11 @@ export function useLensTrack(
     };
 
     root.addEventListener("pointerdown", down);
-    root.addEventListener("pointermove", over);
-    root.addEventListener("pointerleave", leave);
     root.addEventListener("keydown", key);
 
     return () => {
       observer.disconnect();
       root.removeEventListener("pointerdown", down);
-      root.removeEventListener("pointermove", over);
-      root.removeEventListener("pointerleave", leave);
       root.removeEventListener("keydown", key);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
