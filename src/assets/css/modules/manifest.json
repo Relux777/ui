@@ -1,8 +1,8 @@
 {
-  "version": "0.11.9",
+  "version": "0.11.10",
   "full": {
-    "bytes": 304767,
-    "minBytes": 233489
+    "bytes": 304769,
+    "minBytes": 233491
   },
   "modules": [
     {
@@ -12,8 +12,8 @@
       "file": "rendit-core",
       "required": true,
       "classes": [],
-      "bytes": 64425,
-      "minBytes": 43945
+      "bytes": 64426,
+      "minBytes": 43946
     },
     {
       "id": "layout",
@@ -137,8 +137,8 @@
         "dark:block",
         "dark:flex"
       ],
-      "bytes": 5157,
-      "minBytes": 3269
+      "bytes": 5158,
+      "minBytes": 3270
     },
     {
       "id": "flex-grid",
@@ -295,8 +295,8 @@
         "2xl:col-span-6",
         "2xl:col-span-12"
       ],
-      "bytes": 10238,
-      "minBytes": 7571
+      "bytes": 10239,
+      "minBytes": 7572
     },
     {
       "id": "spacing",
@@ -987,8 +987,8 @@
         "2xl:gap-48",
         "2xl:gap-64"
       ],
-      "bytes": 28251,
-      "minBytes": 17330
+      "bytes": 28252,
+      "minBytes": 17331
     },
     {
       "id": "sizing",
@@ -1218,8 +1218,8 @@
         "2xl:w-1/2",
         "2xl:w-auto"
       ],
-      "bytes": 8967,
-      "minBytes": 5538
+      "bytes": 8968,
+      "minBytes": 5539
     },
     {
       "id": "text",
@@ -1383,8 +1383,8 @@
         "2xl:text-center",
         "hover:underline"
       ],
-      "bytes": 10490,
-      "minBytes": 7600
+      "bytes": 10491,
+      "minBytes": 7601
     },
     {
       "id": "colors",
@@ -2634,8 +2634,8 @@
         "hover:bg-glass-border/10",
         "hover:bg-glass-border/15"
       ],
-      "bytes": 128046,
-      "minBytes": 109438
+      "bytes": 128047,
+      "minBytes": 109439
     },
     {
       "id": "palette",
@@ -3261,8 +3261,8 @@
         "bg-pink-500/80",
         "bg-pink-500/90"
       ],
-      "bytes": 43018,
-      "minBytes": 34391
+      "bytes": 43019,
+      "minBytes": 34392
     },
     {
       "id": "borders",
@@ -3304,8 +3304,8 @@
         "focus-visible:outline-offset-2",
         "dark:border"
       ],
-      "bytes": 2018,
-      "minBytes": 1496
+      "bytes": 2019,
+      "minBytes": 1497
     },
     {
       "id": "effects",
@@ -3356,8 +3356,8 @@
         "hover:opacity-80",
         "dark:shadow-none"
       ],
-      "bytes": 2276,
-      "minBytes": 1639
+      "bytes": 2277,
+      "minBytes": 1640
     },
     {
       "id": "motion",
@@ -3392,8 +3392,8 @@
         "active:scale-95",
         "active:scale-97"
       ],
-      "bytes": 2588,
-      "minBytes": 2090
+      "bytes": 2589,
+      "minBytes": 2091
     },
     {
       "id": "interaction",
@@ -3425,8 +3425,8 @@
         "accent-primary",
         "accent-secondary"
       ],
-      "bytes": 1286,
-      "minBytes": 961
+      "bytes": 1287,
+      "minBytes": 962
     }
   ]
 }

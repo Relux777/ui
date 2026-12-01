@@ -1,5 +1,6 @@
-// npm run test:e2e — страница установки: выбор платформы и ответов, шаги под набор, ссылка на набор,
-// плавные ответы на вопросы; цвет панели браузера по теме сайта с первого кадра.
+// npm run test:e2e — страница установки: путь один — Next.js, без выбора платформ; все ключевые шаги на месте,
+// команды настоящие; проверка, деплой, копирование; ответы на вопросы; цвет панели браузера по теме сайта
+// с первого кадра.
 
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -7,10 +8,33 @@ import { launch, sleep, unavailable, warm } from "./browser.mjs";
 
 const skip = await unavailable();
 
-// имена файлов в шапках блоков кода шагов
-const FILES = `[...document.querySelectorAll('section:has(#install) ol .truncate')].map((s) => s.textContent)`;
-// вопросы, которые сейчас показаны (у остальных строка свёрнута)
-const shownRows = `[...document.querySelectorAll('section:has(#install) [data-shown] legend')].map((l) => l.textContent)`;
+const SECTION = "section:has(#install)";
+// названия шагов: «Требования» … «Свои стили модулями» и «Готово»
+const TITLES = `[...document.querySelectorAll('${SECTION} ol > li h3')].map((h) => h.childNodes[0].textContent.trim())`;
+const INSTALL_TEXT = `document.querySelector('${SECTION}').textContent`;
+// шаги установки — только про Next.js: чужих платформ и выбора в них нет
+const OTHER = [
+  "Vite",
+  "jQuery",
+  "React 18",
+  "HTML 5",
+  "Node.js без фреймворка",
+];
+
+const STEPS = [
+  "Требования",
+  "Создайте проект Next.js",
+  "Скачайте RenDit UI",
+  "Поставьте зависимости",
+  "Скопируйте файлы",
+  "Замените команды",
+  "Разрешите короткие пути в SCSS",
+  "Подключите стили и шрифт",
+  "Включите тему",
+  "Первый компонент",
+  "Свои стили модулями",
+  "Готово",
+];
 
 describe("установка", { skip: skip ?? false }, () => {
   let browser;
@@ -20,138 +44,113 @@ describe("установка", { skip: skip ?? false }, () => {
   });
   after(() => browser?.close());
 
-  // клик по варианту с текстом
-  const pick = async (page, text) => {
-    const id = await page.eval(`(() => {
-      const label = [...document.querySelectorAll('section:has(#install) label')].find((l) => l.textContent.includes(${JSON.stringify(text)}) && l.checkVisibility());
-      if (!label) return null;
-      label.id ||= 'pick-' + Math.random().toString(36).slice(2);
-      // вариант может быть ниже края экрана — мышь туда не дотянется
-      label.scrollIntoView({ block: 'center', behavior: 'instant' });
-      return label.id;
-    })()`);
-    assert.ok(id, `нет варианта «${text}»`);
-    await sleep(150);
-    await page.click(`#${id}`);
-    await sleep(150);
-  };
-
-  test("выбор: язык меняет имена файлов, HTML — только вопрос о скриптах, набор в адресе", async () => {
+  test("только Next.js: платформу не выбирают, ключевые шаги и команды на месте", async () => {
     const page = await browser.page({ width: 1280, height: 900 });
     await page.goto("/docs/install");
-    assert.ok((await page.eval(FILES)).includes("src/app/layout.tsx"));
-    assert.deepEqual(await page.eval(shownRows), [
-      "Язык",
-      "Стили",
-      "Движок",
-      "Редактор",
-    ]);
-    // с VS Code — шаг с расширением подсказок, без движка вопроса о редакторе нет
+
+    // блока выбора платформы нет: ни радиокнопок, ни карточек-переключателей
+    assert.equal(
+      await page.eval(
+        `!!document.querySelector('${SECTION} input[type="radio"]')`,
+      ),
+      false,
+      "нет выбора платформы",
+    );
+    assert.equal(
+      await page.eval(
+        `[...document.querySelectorAll('${SECTION} label')].length`,
+      ),
+      0,
+      "нет карточек платформ",
+    );
+
+    assert.deepEqual(await page.eval(TITLES), STEPS);
+
+    const text = await page.eval(INSTALL_TEXT);
+    for (const item of [
+      "npx create-next-app@latest my-site",
+      "npm install sass next-themes",
+      "node rendit-code/cli.mjs dev",
+      "node rendit-code/cli.mjs build",
+      "next.config.ts",
+      "src/app/layout.tsx",
+      "src/app/page.tsx",
+      "src/providers/theme-provider.tsx",
+      "src/config/theme.ts",
+      "@/assets/scss/RenDit_UI.scss",
+      "@/assets/scss/generated/rendit-code.css",
+      "THEME_COLOR_SCRIPT",
+      "npm run dev",
+    ])
+      assert.ok(text.includes(item), `нет «${item}»`);
+
+    for (const other of OTHER)
+      assert.ok(!text.includes(other), `осталась другая платформа: ${other}`);
+
+    // архив версии и готовый CSS — настоящие адреса из config/release.ts
     assert.ok(
       await page.eval(
-        "document.querySelector('section:has(#install) ol').textContent.includes('rendit-code/vscode/install.mjs')",
+        `!!document.querySelector('${SECTION} a[href*="/releases/latest/download/rendit-ui.zip"]')`,
       ),
+      "кнопка архива",
     );
-    await pick(page, "Без движка");
-    await sleep(600);
-    assert.deepEqual(await page.eval(shownRows), ["Язык", "Стили", "Движок"]);
-    await pick(page, "RenDit Code");
-    await sleep(300);
-
-    await pick(page, "JavaScript");
-    await page.waitFor(`${FILES}.includes('src/app/layout.jsx')`);
-    assert.match(await page.eval("location.search"), /lang=js/);
-
-    await pick(page, "HTML");
-    await sleep(600);
-    assert.deepEqual(await page.eval(shownRows), ["Скрипты"]);
-    await pick(page, "jQuery");
-    await page.waitFor(
-      "document.querySelector('section:has(#install) ol').textContent.includes('jquery-3.7.1')",
+    assert.ok(
+      await page.eval(
+        `!![...document.querySelectorAll('${SECTION} code')].find((c) => c.textContent.includes("cdn.jsdelivr.net/gh/Relux777/ui@v"))`,
+      ),
+      "строка готового CSS с CDN",
     );
-    assert.equal(await page.eval("location.search"), "?stack=html&js=jquery");
 
-    // ссылкой можно поделиться: тот же набор после перезагрузки
-    await page.reload();
-    await page.waitFor(
-      "document.querySelector('section:has(#install) ol')?.textContent.includes('jquery-3.7.1')",
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test("проверка и деплой: сборка, запуск, check классов, Vercel", async () => {
+    const page = await browser.page({ width: 1280, height: 900 });
+    await page.goto("/docs/install");
+    const text = await page.eval(
+      "document.querySelector('section:has(#check)').textContent",
+    );
+    for (const item of [
+      "npm run build",
+      "npm run start",
+      "localhost:3000",
+      "node rendit-code/cli.mjs check p-20 md:hover:bg-primary/50",
+      "@layer utilities",
+      "npx vercel",
+      "npx vercel --prod",
+      "vercel.com/new",
+    ])
+      assert.ok(text.includes(item), `нет «${item}»`);
+
+    // деплой — свой раздел в оглавлении страницы
+    assert.equal(
+      await page.eval("!!document.querySelector('#deploy')"),
+      true,
+      "заголовок деплоя",
+    );
+    assert.equal(
+      await page.eval("!!document.querySelector('aside a[href=\"#deploy\"]')"),
+      true,
+      "пункт оглавления",
     );
     assert.deepEqual(page.errors, []);
     await page.close();
   });
 
-  test("платформа в левом меню меняет шаги установки и запоминается", async () => {
-    const page = await browser.page({ width: 1280, height: 900 });
-    await page.goto("/docs/install?stack=nextjs");
-    await sleep(600);
-    await page.click(
-      'nav[aria-label="Документация"] button[aria-haspopup="listbox"]',
-    );
-    await sleep(400);
-    await page.click(
-      'nav[aria-label="Документация"] [role="option"]:nth-child(2)',
-    );
-    await page.waitFor(`${FILES}.some((f) => f.startsWith('vite.config'))`);
-    assert.match(await page.eval("location.search"), /stack=react/);
-    await page.goto("/docs/scss/colors");
-    assert.equal(
-      await page.eval("localStorage.getItem('docs-platform')"),
-      "react",
-    );
-    // вернуть Next.js — остальным проверкам нужен он
-    await page.eval(
-      "localStorage.removeItem('docs-platform'); localStorage.removeItem('install-choice')",
-    );
-    await page.close();
-  });
-
-  test("карточка выбора наклоняется за курсором (3D), по ней идёт свет; курсор ушёл — выпрямилась", async () => {
+  test("переключатель платформы в справке шаги установки не меняет", async () => {
     const page = await browser.page({ width: 1280, height: 900 });
     await page.goto("/docs/install");
-    const box = await page.eval(`(() => {
-      const el = document.querySelector('.tilt');
-      el.scrollIntoView({ block: 'center', behavior: 'instant' });
-      const r = el.getBoundingClientRect();
-      return [r.x, r.y, r.width, r.height];
-    })()`);
-    await sleep(300);
-    const ANGLES = `(() => { const s = document.querySelector('.tilt').style;
-      return [parseFloat(s.getPropertyValue('--tilt-x')) || 0, parseFloat(s.getPropertyValue('--tilt-y')) || 0]; })()`;
-    // у наклона с перспективой в матрице: [2] — от поворота вокруг вертикали, [6] — вокруг горизонтали
-    const MATRIX = `getComputedStyle(document.querySelector('.tilt')).transform.match(/matrix3d\\((.+)\\)/)[1].split(',').map(Number)`;
+    const before = await page.eval(TITLES);
 
-    // курсор у левого верхнего угла: верх и левый край уходят вглубь
-    for (const k of [0, 1, 2])
-      await page.send("Input.dispatchMouseEvent", {
-        type: "mouseMoved",
-        x: box[0] + 30 + k * 5,
-        y: box[1] + 30,
-      });
-    await sleep(900);
-    const [x, y] = await page.eval(ANGLES);
-    assert.ok(x > 2 && y < -2, `углы: ${x}, ${y}`);
-    let m = await page.eval(MATRIX);
-    assert.ok(Math.abs(m[2]) > 0.02 && Math.abs(m[6]) > 0.02, `наклон: ${m}`);
-    assert.equal(
-      await page.eval(
-        "document.querySelector('.tilt').hasAttribute('data-spot')",
-      ),
-      true,
-      "свет включён",
-    );
+    // выбор другой платформы в справке и старые ссылки с ?stack= — установка та же
+    await page.eval("localStorage.setItem('docs-platform', 'react')");
+    await page.goto("/docs/install?stack=react");
+    await sleep(400);
+    assert.deepEqual(await page.eval(TITLES), before);
+    assert.ok(!(await page.eval(INSTALL_TEXT)).includes("Vite"));
 
-    await page.send("Input.dispatchMouseEvent", {
-      type: "mouseMoved",
-      x: 5,
-      y: box[1] + box[3] + 60,
-    });
-    await sleep(1100);
-    assert.deepEqual(await page.eval(ANGLES), [0, 0]);
-    m = await page.eval(MATRIX);
-    assert.ok(
-      Math.abs(m[2]) < 1e-3 && Math.abs(m[6]) < 1e-3,
-      `выпрямилась: ${m}`,
-    );
+    await page.eval("localStorage.removeItem('docs-platform')");
     assert.deepEqual(page.errors, []);
     await page.close();
   });
@@ -159,8 +158,6 @@ describe("установка", { skip: skip ?? false }, () => {
   test("копирование: галочка на пружине и «Скопировано», через пару секунд всё как было", async () => {
     const page = await browser.page({ width: 1280, height: 900 });
     await page.goto("/docs/install");
-    // после оживления шаги один раз пересобираются под запомненный набор — ждём, чтобы кнопка не сменилась
-    await sleep(600);
     // буфер обмена в браузере без окна — заглушка: запоминаем, что скопировали
     await page.eval(
       "navigator.clipboard.writeText = async (t) => { window.__copied = t; }",

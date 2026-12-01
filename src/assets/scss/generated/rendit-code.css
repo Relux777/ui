@@ -1,4 +1,4 @@
-/*! RenDit Code v0.11.9 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.10 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -140,9 +140,6 @@
   .-right-12 {
     right: -12px;
   }
-  .-right-4 {
-    right: -4px;
-  }
   .-right-6 {
     right: -6px;
   }
@@ -178,9 +175,6 @@
   }
   .-bottom-12 {
     bottom: -12px;
-  }
-  .-bottom-4 {
-    bottom: -4px;
   }
   .-bottom-8 {
     bottom: -8px;
@@ -365,9 +359,6 @@
   .-mx-2 {
     margin-inline: -2px;
   }
-  .-mx-4 {
-    margin-inline: -4px;
-  }
   .-mx-6 {
     margin-inline: -6px;
   }
@@ -406,9 +397,6 @@
   }
   .-mt-14 {
     margin-top: -14px;
-  }
-  .-mt-2 {
-    margin-top: -2px;
   }
   .-mt-24 {
     margin-top: -24px;
@@ -463,9 +451,6 @@
   }
   .mr-auto {
     margin-right: auto;
-  }
-  .mb-12 {
-    margin-bottom: 12px;
   }
   .mb-6 {
     margin-bottom: 6px;
@@ -1592,9 +1577,6 @@
   .grid-rows-3 {
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
-  .grid-rows-\[0fr\] {
-    grid-template-rows: 0fr;
-  }
   .grid-rows-\[0fr_50px\] {
     grid-template-rows: 0fr 50px;
   }
@@ -2082,14 +2064,8 @@
   .border-foreground\/8 {
     border-color: color-mix(in oklab, var(--foreground) 8%, transparent);
   }
-  .border-green-500\/20 {
-    border-color: color-mix(in oklab, var(--green-500) 20%, transparent);
-  }
   .border-info\/25 {
     border-color: color-mix(in oklab, var(--info) 25%, transparent);
-  }
-  .border-orange-500\/20 {
-    border-color: color-mix(in oklab, var(--orange-500) 20%, transparent);
   }
   .border-primary {
     border-color: var(--primary);
@@ -2129,9 +2105,6 @@
   }
   .border-violet-300\/40 {
     border-color: color-mix(in oklab, var(--violet-300) 40%, transparent);
-  }
-  .border-violet-500\/20 {
-    border-color: color-mix(in oklab, var(--violet-500) 20%, transparent);
   }
   .border-warning\/35 {
     border-color: color-mix(in oklab, var(--warning) 35%, transparent);
@@ -2310,9 +2283,6 @@
   .bg-green-500 {
     background-color: var(--green-500);
   }
-  .bg-green-500\/8 {
-    background-color: color-mix(in oklab, var(--green-500) 8%, transparent);
-  }
   .bg-info\/10 {
     background-color: color-mix(in oklab, var(--info) 10%, transparent);
   }
@@ -2330,9 +2300,6 @@
   }
   .bg-orange-400\/40 {
     background-color: color-mix(in oklab, var(--orange-400) 40%, transparent);
-  }
-  .bg-orange-500\/8 {
-    background-color: color-mix(in oklab, var(--orange-500) 8%, transparent);
   }
   .bg-pink-400 {
     background-color: var(--pink-400);
@@ -2453,9 +2420,6 @@
   }
   .bg-violet-500 {
     background-color: var(--violet-500);
-  }
-  .bg-violet-500\/8 {
-    background-color: color-mix(in oklab, var(--violet-500) 8%, transparent);
   }
   .bg-warning\/10 {
     background-color: color-mix(in oklab, var(--warning) 10%, transparent);
@@ -3379,9 +3343,6 @@
   .text-orange-500 {
     color: var(--orange-500);
   }
-  .text-orange-600 {
-    color: var(--orange-600);
-  }
   .text-pink-500 {
     color: var(--pink-500);
   }
@@ -3405,9 +3366,6 @@
   }
   .text-violet-500 {
     color: var(--violet-500);
-  }
-  .text-violet-600 {
-    color: var(--violet-600);
   }
   .text-warning {
     color: var(--warning);
@@ -3933,11 +3891,6 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
-  .transition-\[scale\,opacity\] {
-    transition-property: scale,opacity;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-  }
   .transition-\[scale\] {
     transition-property: scale;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -4349,12 +4302,6 @@
     --rd-ty: 0;
     translate: var(--rd-tx) var(--rd-ty);
   }
-  .group-\[\:has\(\:checked\)\]\:scale-100:is(:where(.group):is(:has(:checked)) *) {
-    scale: 100%;
-  }
-  .group-\[\:has\(\:checked\)\]\:scale-110:is(:where(.group):is(:has(:checked)) *) {
-    scale: 110%;
-  }
   .group-\[\[aria-expanded\=false\]\]\:-rotate-90:is(:where(.group):is([aria-expanded=false]) *) {
     rotate: -90deg;
   }
@@ -4366,9 +4313,6 @@
   }
   .group-\[\[aria-checked\=true\]\]\:bg-secondary:is(:where(.group):is([aria-checked=true]) *) {
     background-color: var(--secondary);
-  }
-  .group-\[\:has\(\:checked\)\]\:opacity-100:is(:where(.group):is(:has(:checked)) *) {
-    opacity: 1;
   }
   .group-\[\[aria-expanded\=false\]\]\:opacity-100:is(:where(.group):is([aria-expanded=false]) *) {
     opacity: 1;
@@ -4982,9 +4926,6 @@
   .data-closed\:grid-rows-\[0fr\][data-closed] {
     grid-template-rows: 0fr;
   }
-  .data-shown\:grid-rows-\[1fr\][data-shown] {
-    grid-template-rows: 1fr;
-  }
   .data-\[state\=open\]\:bg-secondary[data-state="open"] {
     background-color: var(--secondary);
   }
@@ -5022,9 +4963,6 @@
     outline-style: solid;
     outline-width: 2px;
   }
-  .has-\[\:focus-visible\]\:outline-offset-2:has(:focus-visible) {
-    outline-offset: 2px;
-  }
   .has-\[\:focus-visible\]\:outline-ring:has(:focus-visible) {
     outline-color: var(--ring);
   }
@@ -5036,12 +4974,6 @@
   }
   .has-checked\:border-secondary:has(*:checked) {
     border-color: var(--secondary);
-  }
-  .has-checked\:text-foreground:has(*:checked) {
-    color: var(--foreground);
-  }
-  .has-checked\:shadow-\[0_0_0_4px_color-mix\(in_oklab\,var\(--secondary\)_14\%\,transparent\)\]:has(*:checked) {
-    box-shadow: 0 0 0 4px color-mix(in oklab,var(--secondary) 14%,transparent);
   }
   @media (prefers-reduced-motion: reduce) {
     .motion-reduce\:transition-none {
@@ -5215,9 +5147,6 @@
     }
     .sm\:grid-cols-\[180px_minmax\(0\,1fr\)\] {
       grid-template-columns: 180px minmax(0,1fr);
-    }
-    .sm\:grid-cols-\[72px_minmax\(0\,1fr\)\] {
-      grid-template-columns: 72px minmax(0,1fr);
     }
     .sm\:grid-cols-\[minmax\(0\,1\.2fr\)_minmax\(0\,1fr\)\] {
       grid-template-columns: minmax(0,1.2fr) minmax(0,1fr);
@@ -5537,17 +5466,8 @@
   .dark\:text-gray-100:where([data-theme="dark"], [data-theme="dark"] *) {
     color: var(--gray-100);
   }
-  .dark\:text-green-500:where([data-theme="dark"], [data-theme="dark"] *) {
-    color: var(--green-500);
-  }
   .dark\:text-lime-400:where([data-theme="dark"], [data-theme="dark"] *) {
     color: var(--lime-400);
-  }
-  .dark\:text-orange-400:where([data-theme="dark"], [data-theme="dark"] *) {
-    color: var(--orange-400);
-  }
-  .dark\:text-violet-400:where([data-theme="dark"], [data-theme="dark"] *) {
-    color: var(--violet-400);
   }
   .dark\:opacity-0:where([data-theme="dark"], [data-theme="dark"] *) {
     opacity: 0;
@@ -5624,10 +5544,6 @@
     bottom: 24px;
     content: var(--rd-content);
   }
-  .before\:bottom-3::before {
-    bottom: 3px;
-    content: var(--rd-content);
-  }
   .before\:bottom-8::before {
     bottom: 8px;
     content: var(--rd-content);
@@ -5687,10 +5603,6 @@
     width: 2px;
     content: var(--rd-content);
   }
-  .before\:w-\[calc\(50\%-3px\)\]::before {
-    width: calc(50% - 3px);
-    content: var(--rd-content);
-  }
   .before\:h-90::before {
     height: 90px;
     content: var(--rd-content);
@@ -5717,10 +5629,6 @@
   }
   .before\:bg-foreground\/8::before {
     background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
-    content: var(--rd-content);
-  }
-  .before\:bg-surface::before {
-    background-color: var(--surface);
     content: var(--rd-content);
   }
   .before\:bg-surface\/50::before {
@@ -5849,20 +5757,11 @@
     opacity: 1;
     content: var(--rd-content);
   }
-  .has-\[label\:nth-of-type\(2\)_input\:checked\]\:before\:translate-x-full:has(label:nth-of-type(2) input:checked)::before {
-    --rd-tx: 100%;
-    translate: var(--rd-tx) var(--rd-ty);
-    content: var(--rd-content);
-  }
   @media (prefers-reduced-motion: reduce) {
     .motion-reduce\:before\:transition-none::before {
       transition-property: none;
       content: var(--rd-content);
     }
-  }
-  .dark\:before\:bg-gray-700:where([data-theme="dark"], [data-theme="dark"] *)::before {
-    background-color: var(--gray-700);
-    content: var(--rd-content);
   }
   .after\:pointer-events-none::after {
     pointer-events: none;
