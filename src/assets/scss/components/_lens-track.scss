@@ -2,16 +2,17 @@
 // Наш движок выбора для таб-бара и сегментов.
 // В покое выбранный пункт подсвечен пилюлей, а сами пункты чуть приглушены (opacity .9);
 // наведение мышью линзу больше не поднимает — оно только делает пункт полностью непрозрачным.
-// Коснулись — над пунктом поднимается круглая стеклянная линза: она больше бара и выходит за его
-// верх и низ, едет за пальцем (позиция и натяжение приходят из use-selection в --lg-x / --lg-lift /
-// --lg-stretch), внутри круга — увеличенное содержимое пункта под линзой (его рисует lens-track.tsx
-// по onPreview), а на отпускании выбор падает в ближайший, и круг гаснет.
-// Фон бара статичен: при нажатии не меняются ни цвет, ни размытие — двигаются только пилюля и линза.
-// Середину линза не размывает (blur не добавляем): фон гнётся только у кромки — SVG-фильтром
-// feDisplacementMap (backdrop-filter: var(--lg-wave)) и только в Chromium, пока линза поднята
-// (атрибут data-lens-wave ставит use-selection).
-// Карта смещения собирается в lens-track.tsx (canvas → PNG в feImage); размеры feImage — в px,
-// под размер линзы (с процентными размерами Chromium карту не грузит и линза темнеет).
+// Коснулись — из пилюли надувается капсула-линза: она выше бара (выходит за верх и низ) и шире
+// слота, внутри — увеличенная копия содержимого бара. Геометрия приходит из use-selection:
+// --lg-slot, --lg-lens-w/h, --lg-track-w/h — размеры, --lg-x / --lg-lift / --lg-stretch /
+// --lg-kx / --lg-ky — положение и надувание. Копия (.lg-track__lens-row) собирается React-ом
+// только на время жеста: это ряд тех же пунктов, растянутый на весь трек и увеличенный вокруг
+// центра линзы; она не пересобирается при движении — положение считается в CSS из --lg-x.
+// Настоящее содержимое под капсулой гаснет (--lg-hide у пункта в use-selection): иконка и
+// подпись не двоятся. На отпускании выбор падает в ближайший пункт, линза сжимается в пилюлю.
+// Фон бара статичен: при нажатии не меняются ни цвет, ни размытие — двигаются только пилюля
+// и линза. Середину линза не размывает: преломление — только у кромки, своим SVG-фильтром
+// (feImage + feDisplacementMap на содержимом линзы, Chromium). В других браузерах — чистое стекло.
 // Цвет активного пункта — переменная --lg-active: её можно переопределить на любом треке.
 
 @layer components {
@@ -32,12 +33,25 @@
     --lg-x: 0px;
     --lg-lift: 0;
     --lg-stretch: 1;
-    /** диаметр круглой линзы: больше высоты бара, поэтому круг выходит за верх и низ */
-    --lg-lens: 96px;
-    /** увеличение содержимого пункта внутри круга */
-    --lg-lens-scale: 1.5;
-    /** ссылка на SVG-фильтр волны: её ставит lens-track.tsx (url(#lg-wave-…)) */
+    /** размеры линзы и трека в px — их меряет use-selection при монтировании и ресайзе */
+    --lg-slot: 0px;
+    --lg-lens-w: 0px;
+    --lg-lens-h: 0px;
+    --lg-track-w: 0px;
+    --lg-track-h: 0px;
+    /** надувание: 0 — размер пилюли, 1 — капсула (считает use-selection) */
+    --lg-kx: 1;
+    --lg-ky: 1;
+    /** увеличение содержимого внутри линзы */
+    --lg-zoom: 1.28;
+    /** ссылка на SVG-фильтр преломления: её ставит lens-track.tsx (url(#lg-wave-…)) */
     --lg-wave: none;
+    /* левый край линзы без учёта пальца: центр слота минус полкапсулы */
+    --lg-lens-base-left: calc(
+      var(--lg-pad) + var(--lg-slot) / 2 - var(--lg-lens-w) / 2
+    );
+    /* верх линзы: она одного центра с баром, поэтому просто выступает на равные доли */
+    --lg-lens-top: calc((var(--lg-track-h) - var(--lg-lens-h)) / 2);
     position: relative;
     display: inline-grid;
     grid-auto-flow: column;
@@ -100,72 +114,74 @@
     pointer-events: none;
     transform: translateX(calc(100% * var(--lg-index, 0)));
     // пока линза поднята, под ней пилюля не нужна: плашки уступают друг другу, чтобы на отпускании
-    // не накладывались. На жесте линза поднимается на 1, так что пилюля гаснет почти сразу
-    opacity: clamp(0, calc(1 - (var(--lg-lift) - 0.3) * 3), 1);
+    // не накладывались. На жесте линза начинается ровно с пилюли, так что подмена незаметна
+    opacity: clamp(0, calc(1 - var(--lg-lift) * 2.2), 1);
     transition:
       transform 0.34s var(--ease-spring-bouncy),
       opacity 0.1s linear;
   }
 
-  // ── линза: круг над пунктом ─────────────────────────────────────────────────
-  // Центр круга — середина активного/перетаскиваемого пункта: --lg-x (левый край слота, px от левого
-  // края контента) + полслота; круг сдвинут на свой радиус, чтобы встать ровно по центру.
-  // Круг «надувается» вместе с подъёмом (--lg-lift) и сжимается на отпускании, а на быстром жесте
-  // чуть вытягивается по ходу (--lg-stretch).
+  // ── линза: капсула над пунктом ──────────────────────────────────────────────
+  // В покое линза ровно с пилюлю (--lg-kx/ky сжимают капсулу до слота и высоты контента), на
+  // жесте — больше бара во все стороны. Центр — середина активного/перетаскиваемого пункта.
   .lg-track__lens {
     position: absolute;
-    top: calc(50% - var(--lg-lens) / 2);
-    left: calc(
-      var(--lg-pad) + (100% - var(--lg-pad) * 2) / (var(--lg-count, 1) * 2) -
-        var(--lg-lens) / 2
-    );
-    width: var(--lg-lens);
-    height: var(--lg-lens);
+    top: var(--lg-lens-top);
+    left: var(--lg-lens-base-left);
+    width: var(--lg-lens-w);
+    height: var(--lg-lens-h);
     z-index: 3;
-    border-radius: 50%;
+    border-radius: 999px;
     overflow: hidden;
     pointer-events: none;
     translate: var(--lg-x) 0;
-    scale: calc(clamp(0, var(--lg-lift), 1) * var(--lg-stretch))
-      clamp(0, var(--lg-lift), 1);
+    scale: var(--lg-kx) var(--lg-ky);
     opacity: clamp(0, var(--lg-lift), 1);
-    // стекло почти прозрачное: круг только подсвечивает кромку и даёт тень, фон не размывается
-    background: rgb(255 255 255 / 0.1);
+    // стекло почти прозрачное: линза подсвечивает кромку и даёт тень, фон не размывается
+    background: rgb(255 255 255 / 0.09);
     box-shadow:
-      0 10px 26px -12px rgb(0 0 0 / 0.4),
-      inset 0 0 0 1px rgb(255 255 255 / 0.5);
-    will-change: translate, scale, opacity;
+      0 14px 30px -16px rgb(0 0 0 / 0.55),
+      inset 0 0 0 1px rgb(255 255 255 / 0.38),
+      inset 0 10px 16px -10px rgb(255 255 255 / 0.5),
+      inset 0 -10px 16px -10px rgb(255 255 255 / 0.22);
+    will-change: scale, opacity;
   }
 
-  // Увеличенное содержимое пункта под линзой: та же раскладка, что у пункта, но крупнее.
-  // Круг обрезает его по себе (overflow: hidden + border-radius), поэтому подпись просто уходит
-  // под кромку, а не ломает раскладку.
-  .lg-track__lens-content {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    width: 100%;
-    height: var(--lg-item-h);
-    color: var(--lg-active);
-    white-space: nowrap;
-    translate: -50% -50%;
-    scale: var(--lg-lens-scale);
-    pointer-events: none;
-  }
-
-  // ── волна по кромке линзы (только Chromium) ─────────────────────────────────
-  // Фильтр гнёт фон у самой кромки круга, середина остаётся без смещения — поэтому содержимое
-  // под линзой не мажется. Атрибут data-lens-wave ставит use-selection: лишь там, где url()
-  // в backdrop-filter понимают, и только пока линза поднята (--lg-lift > 0).
+  // Преломление по кромке: SVG-фильтр (feImage + feDisplacementMap) гнёт только то, что за
+  // линзой — кромку бара и фон страницы; стекло линзы и увеличенная копия остаются чёткими,
+  // потому что фильтр не размывает и в середине карты смещения нет. Атрибут data-lens-wave
+  // ставит use-selection: только в Chromium, только пока линза поднята (--lg-lift > 0).
   // Ссылку на фильтр трек передаёт в --lg-wave; сам фильтр рисует lens-track.tsx.
   .lg-track[data-lens-wave] .lg-track__lens {
     -webkit-backdrop-filter: var(--lg-wave);
     backdrop-filter: var(--lg-wave);
+  }
+
+  // Увеличенная копия бара: тот же ряд пунктов на весь трек, растянутый вокруг центра линзы.
+  // Левый/верхний край копии ставится так, чтобы её координаты совпадали с координатами бара;
+  // transform переносит/увеличивает её вокруг центра линзы. Всё в CSS: --lg-x меняется каждый
+  // кадр, и копия едет вместе с линзой без пересборки React-ом.
+  .lg-track__lens-row {
+    position: absolute;
+    left: calc(-1 * var(--lg-lens-base-left));
+    top: calc(-1 * var(--lg-lens-top));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(var(--lg-item-w), 1fr);
+    width: var(--lg-track-w);
+    height: var(--lg-track-h);
+    padding: var(--lg-pad);
+    transform-origin: 0 0;
+    transform: translate(
+        calc(
+          (var(--lg-lens-base-left) + var(--lg-lens-w) / 2) *
+            (1 - var(--lg-zoom)) -
+            var(--lg-zoom) * var(--lg-x)
+        ),
+        calc(var(--lg-track-h) / 2 * (1 - var(--lg-zoom)))
+      )
+      scale(var(--lg-zoom));
+    pointer-events: none;
   }
 
   // Сам фильтр ничего не рисует: нулевой размер, лежит в треке только для ссылки url(#…)
@@ -182,6 +198,10 @@
   @media (prefers-reduced-transparency: reduce) {
     .lg-track__lens {
       background: var(--lg-pill);
+    }
+
+    // data-lens-wave при этой настройке не появляется (см. waveAllowed в lens-track.tsx)
+    .lg-track[data-lens-wave] .lg-track__lens {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -191,15 +211,7 @@
   .lg-track__item {
     position: relative;
     z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    height: var(--lg-item-h);
-    min-width: 0;
     margin: 0;
-    padding: 0 10px;
     border: 0;
     border-radius: 999px;
     background: none;
@@ -214,9 +226,28 @@
       opacity 0.18s ease;
   }
 
+  // раскладка пункта одна для бара и для увеличенной копии в линзе: иначе содержимое копии
+  // не совпадёт с тем, что лежит под линзой
+  .lg-track__item,
+  .lg-track__lens-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: var(--lg-item-h);
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  .lg-track__lens-item {
+    color: var(--foreground);
+  }
+
   // иконка красится тем же цветом, что и подпись: активный цвет задаёт --lg-active
   .lg-track__item svg,
-  .lg-track__lens-content svg {
+  .lg-track__lens-item svg {
     fill: currentColor;
   }
 
@@ -227,15 +258,16 @@
     }
   }
 
-  .lg-track__item[aria-selected="true"] {
+  .lg-track__item[aria-selected="true"],
+  .lg-track__lens-item[data-active] {
     color: var(--lg-active);
     opacity: 1;
   }
 
-  // пункт под линзой: его содержимое «переехало» в круг — в баре оно гаснет вместе с подъёмом
-  // и возвращается, когда круг ушёл (на отпускании preview живёт до конца гашения — use-selection)
-  .lg-track__item[data-preview] > :is(.lg-track__icon, .lg-track__label) {
-    opacity: clamp(0, calc(1 - var(--lg-lift, 0) * 4), 1);
+  // настоящий пункт под линзой гаснет: у самого бара остаётся только фон, а иконка и подпись
+  // «переезжают» в увеличенную копию внутри линзы (--lg-hide считает use-selection)
+  .lg-track__item > :is(.lg-track__icon, .lg-track__label) {
+    opacity: calc(1 - var(--lg-hide, 0));
   }
 
   .lg-track__item:focus-visible {
@@ -256,13 +288,6 @@
     text-overflow: ellipsis;
   }
 
-  // подпись внутри круга не обрезаем многоточием — её обрежет сам круг
-  .lg-track__lens-content .lg-track__label {
-    max-width: none;
-    overflow: visible;
-    text-overflow: clip;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .lg-track__item,
     .lg-track__pill {
@@ -277,12 +302,8 @@
     letter-spacing: 0.01em;
   }
 
-  .lg-track--tabbar .lg-track__item {
-    padding-bottom: 3px;
-  }
-
-  // содержимое круга повторяет раскладку пункта: иконка сверху, подпись снизу
-  .lg-track--tabbar .lg-track__lens-content {
+  .lg-track--tabbar .lg-track__item,
+  .lg-track--tabbar .lg-track__lens-item {
     padding-bottom: 3px;
   }
 
@@ -307,25 +328,18 @@
   .lg-track--segmented {
     --lg-item-h: 36px;
     --lg-item-w: 64px;
-    // бар здесь ниже, поэтому и круг меньше: он всё равно заметно выходит за края
-    --lg-lens: 72px;
-    /** в сегментах внутри круга только подпись — увеличение чуть меньше, чтобы она влезла */
-    --lg-lens-scale: 1.3;
+    /** в сегментах внутри линзы только подпись — увеличение чуть меньше, чтобы она влезла */
+    --lg-zoom: 1.18;
     --lg-active: var(--foreground);
     font-size: 15px;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
 
-  .lg-track--segmented .lg-track__item {
+  .lg-track--segmented :is(.lg-track__item, .lg-track__lens-item) {
     flex-direction: row;
     gap: 6px;
     padding: 0 16px;
-  }
-
-  .lg-track--segmented .lg-track__lens-content {
-    flex-direction: row;
-    gap: 6px;
   }
 
   @media (width < 620px) {

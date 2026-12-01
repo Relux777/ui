@@ -1,28 +1,35 @@
 "use client";
 
-// Трек выбора: стеклянный бар, пилюля выбранного пункта и круглая линза, которая «надувается»
-// над пунктом при нажатии. Собственный движок (use-selection): без копий DOM.
+// Трек выбора: стеклянный бар, пилюля выбранного пункта и капсула-линза, которая «надувается»
+// из пилюли при нажатии. Собственный движок (use-selection): без постоянных копий DOM.
 // Наведение мышью линзу не поднимает — оно только делает пункт непрозрачным (opacity в SCSS).
-// Круг больше бара и выходит за его верх и низ; внутри — увеличенное содержимое пункта под линзой:
-// индекс приходит из use-selection через onPreview, поэтому бар целиком не клонируется — рисуем
-// только иконку и подпись одного пункта. При отпускании круг гаснет, содержимое возвращается в пункт.
-// Линза ничего не размывает — текст под ней остаётся чётким, а фон гнётся только у кромки: собственный
-// SVG-фильтр (feImage + feDisplacementMap) в backdrop-filter. Карта смещения одна: в красном канале
-// сдвиг по x, в синем — по y; в середине круга 0,5 (сдвига нет — середина чёткая), к кромке сдвиг
-// растёт, и фон «втягивается» в линзу. Карту рисует canvas и отдаёт PNG-ом в feImage: с двумя
-// проходами фильтра и двумя feImage второй проход в Chromium теряется.
-// Размер feImage задан в px — под размер линзы, как в header/_lab: с процентными размерами Chromium
-// молча не грузит карту и линза темнеет.
+// Линза выше бара и выходит за его верх и низ, а шириной — больше слота: это капсула, как в
+// референсе (Apple Liquid Glass), а не круг. Внутри — увеличенная копия содержимого бара под
+// линзой: React собирает её один раз в начале жеста (пункты бара одним рядом) и убирает после
+// отпускания; положение копии считается из --lg-x/CSS без пересборки, поэтому линза едет плавно.
+// Настоящее содержимое под линзой гаснет ровно на столько, на сколько его накрыла кромка
+// (--lg-hide у пункта) — иконка и подпись не двоятся.
+// Кромка: свой SVG-фильтр преломления (feImage + feDisplacementMap) на содержимом линзы —
+// в середине сдвига нет, у края копия «втягивается» в линзу. Фильтр работает только в Chromium,
+// только пока линза поднята и без blur — середина остаётся чёткой; в других браузерах линза —
+// чистое стекло без искажений.
+// Геометрию линзы меряет use-selection и отдаёт в CSS: --lg-slot, --lg-lens-w/h, --lg-track-w/h.
 // Цвет активного пункта — переменная --lg-active.
 
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { clamp } from "./spring";
 import { useLensTrack } from "./use-selection";
 
 export type LensTrackItem = { id: string; label: string; icon?: ReactNode };
 
-/** карта смещения для круга: R и B — доли по x и y, 128 в середине (сдвига нет) */
-function displacementMap(w: number, h: number) {
+// Карта смещения для кромки линзы (canvas → PNG в feImage). Капсула: расстояние считаем от
+// её срединной линии, поэтому карта точно повторяет форму, а не «эллипс» — у прямоугольника
+// с круглыми концами углы не размазываются. В середине карта 128 (сдвига нет — там содержимое
+// линзы чёткое), к кромке сдвиг плавно растёт и направлен к центру: фон у края втягивается
+// в линзу. Карта бьёт по backdrop-filter, поэтому само стекло и увеличенная копия не мажутся —
+// гнётся только то, что за линзой (кромка бара, фон страницы).
+function rimMap(w: number, h: number) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -30,12 +37,22 @@ function displacementMap(w: number, h: number) {
   if (!ctx) return "";
   const image = ctx.createImageData(w, h);
   const data = image.data;
+  const cx = (w - 1) / 2;
+  const cy = (h - 1) / 2;
+  const r = Math.max(1, h / 2);
+  const straight = Math.max(0, w / 2 - r);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
-      data[i] = Math.round((x / Math.max(1, w - 1)) * 255);
+      const dx = Math.max(Math.abs(x - cx) - straight, 0);
+      const edge = Math.hypot(dx, y - cy) / r;
+      const k = clamp((edge - 0.42) / 0.58, 0, 1);
+      // плавное нарастание без ступеньки: иначе на границе кольца видно разрыв картинки
+      const wave = k * k * (3 - 2 * k);
+      const len = Math.hypot(x - cx, y - cy) || 1;
+      data[i] = Math.round(128 - ((x - cx) / len) * wave * 127);
       data[i + 1] = 128;
-      data[i + 2] = Math.round((y / Math.max(1, h - 1)) * 255);
+      data[i + 2] = Math.round(128 - ((y - cy) / len) * wave * 127);
       data[i + 3] = 255;
     }
   }
@@ -43,8 +60,8 @@ function displacementMap(w: number, h: number) {
   return canvas.toDataURL("image/png");
 }
 
-// url() в backdrop-filter понимает только Chromium (Chrome, Edge, Opera, Яндекс) — проверка
-// как в refraction.tsx. Остальные браузеры получат просто прозрачный круг с кромкой.
+// url() в filter понимает Chromium (Chrome, Edge, Opera, Яндекс) — проверка как в refraction.tsx.
+// В остальных браузерах линза останется чистым стеклом.
 function waveAllowed() {
   if (typeof navigator === "undefined" || typeof matchMedia !== "function")
     return false;
@@ -82,14 +99,15 @@ export function LensTrack({
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLSpanElement>(null);
-  // фильтр волны появляется только после замера линзы и только в Chromium: в разметке
+  // фильтр преломления появляется только после замера линзы и только в Chromium: в разметке
   // сервера его нет, поэтому гидратация не расходится
   const [wave, setWave] = useState<{
     w: number;
     h: number;
     map: string;
+    depth: number;
   } | null>(null);
-  // пункт под линзой: по нему рисуем увеличенное содержимое круга
+  // пункт под линзой: по нему рисуем увеличенную копию содержимого
   const [preview, setPreview] = useState<number | null>(null);
   const waveId = `lg-wave-${useId().replace(/[^a-z0-9_-]/gi, "_")}`;
   const setBar = useCallback(
@@ -106,6 +124,9 @@ export function LensTrack({
     onSelect: onChange,
     onPreview: setPreview,
     wave: wave !== null,
+    // таб-бар: капсула выше бара на 14px и шире слота на 30%; сегменты — компактнее
+    overhang: variant === "tabbar" ? 14 : 12,
+    spread: variant === "tabbar" ? 0.3 : 0.16,
   });
 
   useEffect(() => {
@@ -116,22 +137,19 @@ export function LensTrack({
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
       if (w < 2 || h < 2) return;
-      const map = displacementMap(w, h);
+      const map = rimMap(w, h);
       if (!map) return;
-      setWave((prev) => (prev?.w === w && prev.h === h ? prev : { w, h, map }));
+      setWave((prev) =>
+        prev?.w === w && prev.h === h
+          ? prev
+          : { w, h, map, depth: Math.max(6, Math.round(Math.min(w, h) * 0.2)) },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  const shown = preview === null ? undefined : items[preview];
-  // сдвиг у кромки: отрицательный — фон втягивается в круг, к середине сходит на нет.
-  // 0.4 от диаметра — так кромка бара внутри круга уходит за его край и круг читается как линза
-  const shift = wave
-    ? -Math.max(4, Math.round(Math.min(wave.w, wave.h) * 0.4))
-    : 0;
 
   return (
     <div
@@ -154,7 +172,7 @@ export function LensTrack({
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Фильтр волны: ничего не рисует, только ссылка url(#…) из --lg-wave */}
+      {/* Фильтр преломления: ничего не рисует, только ссылка url(#…) из --lg-wave */}
       {wave ? (
         <svg className="lg-track__wave" aria-hidden="true">
           <filter
@@ -174,11 +192,11 @@ export function LensTrack({
               preserveAspectRatio="none"
               result="map"
             />
-            {/* фон гнётся к кромке круга: у середины сдвига нет, у кромки фон втягивается в линзу */}
+            {/* у середины сдвига нет, у кромки содержимое линзы втягивается внутрь */}
             <feDisplacementMap
               in="SourceGraphic"
               in2="map"
-              scale={shift}
+              scale={wave.depth}
               xChannelSelector="R"
               yChannelSelector="B"
             />
@@ -196,6 +214,7 @@ export function LensTrack({
           aria-label={item.label}
           tabIndex={i === index ? 0 : -1}
           data-item={i}
+          style={{ "--lg-i": i } as CSSProperties}
           className="lg-track__item"
         >
           {item.icon ? (
@@ -208,17 +227,28 @@ export function LensTrack({
           ) : null}
         </button>
       ))}
+      {/* Линза: капсула поверх пунктов. Копия содержимого живёт только на время жеста,
+          собирается из тех же пунктов, но без кнопок и ролей. Порядок слоёв: преломлённый
+          backdrop (backdrop-filter у самой линзы) → заливка/кромка → увеличенная копия. */}
       <span ref={lens} className="lg-track__lens" aria-hidden="true">
-        {shown ? (
-          <span className="lg-track__lens-content">
-            {shown.icon ? (
-              <span className="lg-track__icon" aria-hidden="true">
-                {shown.icon}
+        {preview !== null ? (
+          <span className="lg-track__lens-row" aria-hidden="true">
+            {items.map((item, i) => (
+              <span
+                key={item.id}
+                className="lg-track__lens-item"
+                data-active={i === preview ? "" : undefined}
+              >
+                {item.icon ? (
+                  <span className="lg-track__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                ) : null}
+                {labels ? (
+                  <span className="lg-track__label">{item.label}</span>
+                ) : null}
               </span>
-            ) : null}
-            {labels ? (
-              <span className="lg-track__label">{shown.label}</span>
-            ) : null}
+            ))}
           </span>
         ) : null}
       </span>

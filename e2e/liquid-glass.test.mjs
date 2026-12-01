@@ -407,6 +407,170 @@ test("таб-бар: клавиатура — стрелки и Home/End", async
   await page.close();
 });
 
+test("таб-бар: линза — капсула, которая выходит за бар", async () => {
+  const page = await open();
+  const point = await tabCenter(page, "tabbar", "Главная");
+  await press(page, point);
+  await page.waitFor(`(() => {
+    const el = document.querySelector('.lg-track--tabbar');
+    return el.hasAttribute('data-pressed') && Number(el.style.getPropertyValue('--lg-lift')) > 0.97;
+  })()`);
+
+  const box = await page.eval(`(() => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const lens = track.querySelector('.lg-track__lens');
+    const item = track.querySelector(':scope > [role=tab]');
+    const t = track.getBoundingClientRect();
+    const l = lens.getBoundingClientRect();
+    const i = item.getBoundingClientRect();
+    return {
+      track: { top: t.top, bottom: t.bottom, height: t.height, width: t.width },
+      lens: {
+        top: l.top,
+        bottom: l.bottom,
+        height: l.height,
+        width: l.width,
+        radius: Number.parseFloat(getComputedStyle(lens).borderRadius),
+      },
+      itemWidth: i.width,
+    };
+  })()`);
+
+  // капсула выше бара и заметно шире слота — это линза, а не пилюля пункта
+  assert.ok(
+    box.lens.height > box.track.height + 8,
+    `линза выше бара: ${box.lens.height} против ${box.track.height}`,
+  );
+  assert.ok(
+    box.lens.top < box.track.top - 3,
+    `линза выходит сверху: ${box.lens.top} < ${box.track.top}`,
+  );
+  assert.ok(
+    box.lens.bottom > box.track.bottom + 3,
+    `линза выходит снизу: ${box.lens.bottom} > ${box.track.bottom}`,
+  );
+  assert.ok(
+    box.lens.width > box.itemWidth * 1.1,
+    `линза шире слота: ${box.lens.width} против ${box.itemWidth}`,
+  );
+  assert.ok(
+    box.lens.radius >= box.lens.height / 2 - 1,
+    `кромка капсулы скруглена: ${box.lens.radius}`,
+  );
+
+  await release(page, point);
+  await page.waitFor(
+    `!document.querySelector('.lg-track--tabbar').hasAttribute('data-pressed')`,
+  );
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("таб-бар: под линзой нет дубля — настоящий пункт скрыт, в линзе копия", async () => {
+  const page = await open();
+  const point = await tabCenter(page, "tabbar", "Главная");
+  await press(page, point);
+  await page.waitFor(`(() => {
+    const el = document.querySelector('.lg-track--tabbar');
+    return el.hasAttribute('data-pressed') && Number(el.style.getPropertyValue('--lg-lift')) > 0.8;
+  })()`);
+
+  const during = await page.eval(`(() => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const preview = track.querySelector('[data-preview]');
+    const row = track.querySelector('.lg-track__lens-row');
+    const active = row?.querySelector('.lg-track__lens-item[data-active]');
+    return {
+      preview: preview?.textContent?.trim(),
+      iconOpacity: Number(getComputedStyle(preview.querySelector('.lg-track__icon')).opacity),
+      labelOpacity: Number(getComputedStyle(preview.querySelector('.lg-track__label')).opacity),
+      copy: [...(row?.querySelectorAll('.lg-track__lens-item') ?? [])].map((el) => el.textContent.trim()),
+      active: active?.textContent?.trim(),
+    };
+  })()`);
+
+  assert.equal(during.preview, "Главная", "метка пункта под линзой");
+  // настоящие иконка и подпись под капсулой погашены — иначе они двоятся с копией
+  assert.ok(
+    during.iconOpacity < 0.05,
+    `иконка под линзой скрыта: ${during.iconOpacity}`,
+  );
+  assert.ok(
+    during.labelOpacity < 0.05,
+    `подпись под линзой скрыта: ${during.labelOpacity}`,
+  );
+  // а в самой линзе — увеличенная копия всего ряда, подсвечен пункт под линзой
+  assert.deepEqual(during.copy, ["Главная", "Поиск", "Избранное", "Профиль"]);
+  assert.equal(during.active, "Главная");
+
+  await release(page, point);
+  await page.waitFor(
+    `!document.querySelector('.lg-track--tabbar').hasAttribute('data-pressed')`,
+  );
+  // копия живёт только на время жеста: после отпускания её в разметке нет
+  await page.waitFor(
+    `!document.querySelector('.lg-track--tabbar .lg-track__lens-row')`,
+    4000,
+  );
+  const after = await page.eval(`(() => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const icon = track.querySelector(':scope > [role=tab] .lg-track__icon');
+    return {
+      iconOpacity: Number(getComputedStyle(icon).opacity),
+      lens: Number(getComputedStyle(track.querySelector('.lg-track__lens')).opacity),
+    };
+  })()`);
+  assert.ok(after.iconOpacity > 0.95, `иконка вернулась: ${after.iconOpacity}`);
+  assert.ok(after.lens < 0.05, `линза в покое прозрачна: ${after.lens}`);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test("таб-бар: фон не меняется, преломление — только на жесте", async () => {
+  const page = await open();
+  const before = await page.eval(`(() => {
+    const glass = getComputedStyle(document.querySelector('.lg-track--tabbar .lg-track__glass'));
+    return {
+      glassBg: glass.backgroundColor,
+      glassFilter: glass.backdropFilter,
+      pageBg: getComputedStyle(document.body).backgroundColor,
+      wave: document.querySelector('.lg-track--tabbar').hasAttribute('data-lens-wave'),
+    };
+  })()`);
+  assert.equal(before.wave, false, "в покое фильтра нет");
+
+  const point = await tabCenter(page, "tabbar", "Главная");
+  await press(page, point);
+  await page.waitFor(`(() => {
+    const el = document.querySelector('.lg-track--tabbar');
+    return el.hasAttribute('data-pressed') && Number(el.style.getPropertyValue('--lg-lift')) > 0.6;
+  })()`);
+  const during = await page.eval(`(() => {
+    const track = document.querySelector('.lg-track--tabbar');
+    const glass = getComputedStyle(track.querySelector('.lg-track__glass'));
+    return {
+      glassBg: glass.backgroundColor,
+      glassFilter: glass.backdropFilter,
+      pageBg: getComputedStyle(document.body).backgroundColor,
+      wave: track.hasAttribute('data-lens-wave'),
+      waveVar: track.style.getPropertyValue('--lg-wave').trim(),
+    };
+  })()`);
+  assert.equal(during.glassBg, before.glassBg, "фон стекла не меняется");
+  assert.equal(during.glassFilter, before.glassFilter, "размытие не меняется");
+  assert.equal(during.pageBg, before.pageBg, "фон страницы не меняется");
+  // фильтр преломления живёт только пока линза поднята
+  assert.equal(during.wave, true, "на жесте преломление включается");
+  assert.match(during.waveVar, /lg-wave-/, `фильтр линзы: ${during.waveVar}`);
+
+  await release(page, point);
+  await page.waitFor(
+    `!document.querySelector('.lg-track--tabbar').hasAttribute('data-lens-wave')`,
+  );
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 // ── кнопки: без растягивания ─────────────────────────────────────────────────
 
 test("кнопки: нажатие слегка уменьшает, форму не растягивает", async () => {
