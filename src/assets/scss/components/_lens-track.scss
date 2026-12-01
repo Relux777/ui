@@ -11,8 +11,13 @@
 // Настоящее содержимое под капсулой гаснет (--lg-hide у пункта в use-selection): иконка и
 // подпись не двоятся. На отпускании выбор падает в ближайший пункт, линза сжимается в пилюлю.
 // Фон бара статичен: при нажатии не меняются ни цвет, ни размытие — двигаются только пилюля
-// и линза. Середину линза не размывает: преломление — только у кромки, своим SVG-фильтром
-// (feImage + feDisplacementMap на содержимом линзы, Chromium). В других браузерах — чистое стекло.
+// и линза. У линзы два эффекта, оба растут от --lg-lift и гаснут вместе с ней:
+// свечение (box-shadow: ближний белый ореол + широкое цветное свечение от --lg-active) и
+// размазывание кромки (.lg-track__lens-rim — слой-сосед с backdrop-filter и маской-кольцом:
+// размыт только периметр капсулы, середина с увеличенной копией остаётся чёткой).
+// Середину линза не размывает: преломление — только у кромки, своим SVG-фильтром
+// (feImage + feDisplacementMap на содержимом линзы, Chromium). В других браузерах — стекло
+// с размазанной кромкой, без преломления.
 // Цвет активного пункта — переменная --lg-active: её можно переопределить на любом треке.
 
 @layer components {
@@ -121,6 +126,100 @@
       opacity 0.1s linear;
   }
 
+  // ── кромка линзы: размазывание только по периметру ──────────────────────────
+  // Слой-сосед ПОД линзой (в разметке перед ней): его backdrop-filter берёт то, что за
+  // линзой — кромку бара и фон страницы, — а маска оставляет размытие только у периметра
+  // капсулы, так что середина с увеличенной копией остаётся чёткой. Внутрь линзы слой не
+  // кладём: у поднятой линзы стоит backdrop-filter преломления, и она становится «корнем»
+  // размытия — вложенный backdrop-filter размывал бы только заливку линзы, а не бар.
+  // Геометрия та же, что у линзы (те же --lg-переменные), поэтому слои едут и надуваются
+  // вместе; линза выше по DOM, поэтому её заливка и копия лежат поверх размытия.
+  .lg-track__lens-rim {
+    /** ширина размазанной кромки: у низкой капсулы уже, у высокой — до 12px */
+    --lg-rim: clamp(6px, calc(var(--lg-lens-h) * 0.14), 12px);
+    /** до куда маска тает внутрь, чтобы у размытия не было видно резкого шва */
+    --lg-rim-fade: calc(var(--lg-rim) * 1.6);
+    /** радиус полукруглого торца капсулы: по нему строится кольцо у концов */
+    --lg-rim-r: calc(var(--lg-lens-h) / 2);
+    position: absolute;
+    top: var(--lg-lens-top);
+    left: var(--lg-lens-base-left);
+    width: var(--lg-lens-w);
+    height: var(--lg-lens-h);
+    z-index: 3;
+    border-radius: 999px;
+    pointer-events: none;
+    translate: var(--lg-x) 0;
+    scale: var(--lg-kx) var(--lg-ky);
+    opacity: clamp(0, var(--lg-lift), 1);
+    -webkit-backdrop-filter: blur(8px) saturate(160%);
+    backdrop-filter: blur(8px) saturate(160%);
+    // Маска-кольцо: четыре полосы у сторон капсулы плюс два кольца у полукруглых торцов
+    // (без них на диагоналях углы остаются чёткими). Края полос тают — шва не видно.
+    -webkit-mask:
+      linear-gradient(
+        to right,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to left,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to bottom,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to top,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      radial-gradient(
+        circle var(--lg-rim-r) at var(--lg-rim-r) 50%,
+        transparent calc(100% - var(--lg-rim-fade)),
+        #000 calc(100% - var(--lg-rim))
+      ),
+      radial-gradient(
+        circle var(--lg-rim-r) at calc(100% - var(--lg-rim-r)) 50%,
+        transparent calc(100% - var(--lg-rim-fade)),
+        #000 calc(100% - var(--lg-rim))
+      );
+    mask:
+      linear-gradient(
+        to right,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to left,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to bottom,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      linear-gradient(
+        to top,
+        #000 var(--lg-rim),
+        transparent var(--lg-rim-fade)
+      ),
+      radial-gradient(
+        circle var(--lg-rim-r) at var(--lg-rim-r) 50%,
+        transparent calc(100% - var(--lg-rim-fade)),
+        #000 calc(100% - var(--lg-rim))
+      ),
+      radial-gradient(
+        circle var(--lg-rim-r) at calc(100% - var(--lg-rim-r)) 50%,
+        transparent calc(100% - var(--lg-rim-fade)),
+        #000 calc(100% - var(--lg-rim))
+      );
+  }
+
   // ── линза: капсула над пунктом ──────────────────────────────────────────────
   // В покое линза ровно с пилюлю (--lg-kx/ky сжимают капсулу до слота и высоты контента), на
   // жесте — больше бара во все стороны. Центр — середина активного/перетаскиваемого пункта.
@@ -139,7 +238,15 @@
     opacity: clamp(0, var(--lg-lift), 1);
     // стекло почти прозрачное: линза подсвечивает кромку и даёт тень, фон не размывается
     background: rgb(255 255 255 / 0.09);
+    // Свечение вокруг капсулы — две мягкие тени наружу, сила растёт от --lg-lift: ближний
+    // белый ореол и широкое цветное свечение цвета активного пункта. В покое (--lg-lift: 0)
+    // радиусы и прозрачность нулевые: свечения нет, а линза и так opacity: 0. Бар это не
+    // перекрашивает — ореол лежит вокруг линзы, заливка бара под ним статична.
     box-shadow:
+      0 0 calc(var(--lg-lift) * 24px) 0
+        rgb(255 255 255 / calc(var(--lg-lift) * 0.18)),
+      0 0 calc(var(--lg-lift) * 60px) calc(var(--lg-lift) * 10px)
+        color-mix(in srgb, var(--lg-active) 22%, transparent),
       0 14px 30px -16px rgb(0 0 0 / 0.55),
       inset 0 0 0 1px rgb(255 255 255 / 0.38),
       inset 0 10px 16px -10px rgb(255 255 255 / 0.5),
@@ -200,10 +307,25 @@
       background: var(--lg-pill);
     }
 
+    // размазывание кромки — тоже прозрачность: при этой настройке линза сплошная,
+    // а blur по периметру под ней не виден
+    .lg-track__lens-rim {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
     // data-lens-wave при этой настройке не появляется (см. waveAllowed в lens-track.tsx)
     .lg-track[data-lens-wave] .lg-track__lens {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+  }
+
+  // телефон: кромку размываем слабее — blur по периметру дорог мобильному GPU
+  @media (width < 620px) {
+    .lg-track__lens-rim {
+      -webkit-backdrop-filter: blur(4px) saturate(150%);
+      backdrop-filter: blur(4px) saturate(150%);
     }
   }
 

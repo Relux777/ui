@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.11.8 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
+/*! RenDit UI v0.11.9 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -979,6 +979,29 @@
     opacity: clamp(0, 1 - var(--lg-lift) * 2.2, 1);
     transition: transform 0.34s var(--ease-spring-bouncy), opacity 0.1s linear;
   }
+  .lg-track__lens-rim {
+    /** ширина размазанной кромки: у низкой капсулы уже, у высокой — до 12px */
+    --lg-rim: clamp(6px, calc(var(--lg-lens-h) * 0.14), 12px);
+    /** до куда маска тает внутрь, чтобы у размытия не было видно резкого шва */
+    --lg-rim-fade: calc(var(--lg-rim) * 1.6);
+    /** радиус полукруглого торца капсулы: по нему строится кольцо у концов */
+    --lg-rim-r: calc(var(--lg-lens-h) / 2);
+    position: absolute;
+    top: var(--lg-lens-top);
+    left: var(--lg-lens-base-left);
+    width: var(--lg-lens-w);
+    height: var(--lg-lens-h);
+    z-index: 3;
+    border-radius: 999px;
+    pointer-events: none;
+    translate: var(--lg-x) 0;
+    scale: var(--lg-kx) var(--lg-ky);
+    opacity: clamp(0, var(--lg-lift), 1);
+    -webkit-backdrop-filter: blur(8px) saturate(160%);
+    backdrop-filter: blur(8px) saturate(160%);
+    -webkit-mask: linear-gradient(to right, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to left, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to bottom, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to top, #000 var(--lg-rim), transparent var(--lg-rim-fade)), radial-gradient(circle var(--lg-rim-r) at var(--lg-rim-r) 50%, transparent calc(100% - var(--lg-rim-fade)), #000 calc(100% - var(--lg-rim))), radial-gradient(circle var(--lg-rim-r) at calc(100% - var(--lg-rim-r)) 50%, transparent calc(100% - var(--lg-rim-fade)), #000 calc(100% - var(--lg-rim)));
+    mask: linear-gradient(to right, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to left, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to bottom, #000 var(--lg-rim), transparent var(--lg-rim-fade)), linear-gradient(to top, #000 var(--lg-rim), transparent var(--lg-rim-fade)), radial-gradient(circle var(--lg-rim-r) at var(--lg-rim-r) 50%, transparent calc(100% - var(--lg-rim-fade)), #000 calc(100% - var(--lg-rim))), radial-gradient(circle var(--lg-rim-r) at calc(100% - var(--lg-rim-r)) 50%, transparent calc(100% - var(--lg-rim-fade)), #000 calc(100% - var(--lg-rim)));
+  }
   .lg-track__lens {
     position: absolute;
     top: var(--lg-lens-top);
@@ -993,7 +1016,7 @@
     scale: var(--lg-kx) var(--lg-ky);
     opacity: clamp(0, var(--lg-lift), 1);
     background: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.38), inset 0 10px 16px -10px rgba(255, 255, 255, 0.5), inset 0 -10px 16px -10px rgba(255, 255, 255, 0.22);
+    box-shadow: 0 0 calc(var(--lg-lift) * 24px) 0 rgb(255, 255, 255, calc(var(--lg-lift) * 0.18)), 0 0 calc(var(--lg-lift) * 60px) calc(var(--lg-lift) * 10px) color-mix(in srgb, var(--lg-active) 22%, transparent), 0 14px 30px -16px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.38), inset 0 10px 16px -10px rgba(255, 255, 255, 0.5), inset 0 -10px 16px -10px rgba(255, 255, 255, 0.22);
     will-change: scale, opacity;
   }
   .lg-track[data-lens-wave] .lg-track__lens {
@@ -1027,9 +1050,19 @@
     .lg-track__lens {
       background: var(--lg-pill);
     }
+    .lg-track__lens-rim {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
     .lg-track[data-lens-wave] .lg-track__lens {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+  }
+  @media (width < 620px) {
+    .lg-track__lens-rim {
+      -webkit-backdrop-filter: blur(4px) saturate(150%);
+      backdrop-filter: blur(4px) saturate(150%);
     }
   }
   .lg-track__item {
@@ -1922,7 +1955,7 @@
   }
 }
 
-/*! RenDit Code v0.11.8 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.9 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @layer utilities {
