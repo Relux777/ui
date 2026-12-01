@@ -1,4 +1,4 @@
-/*! RenDit Code v0.11.4 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.5 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -3703,6 +3703,11 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
+  .transition-\[background-color\,opacity\] {
+    transition-property: background-color,opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
   .transition-\[background-color\,scale\] {
     transition-property: background-color,scale;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -3780,11 +3785,6 @@
   }
   .transition-\[grid-template-rows\] {
     transition-property: grid-template-rows;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 150ms;
-  }
-  .transition-\[opacity\,background-color\] {
-    transition-property: opacity,background-color;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }

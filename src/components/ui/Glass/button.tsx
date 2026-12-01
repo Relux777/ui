@@ -2,12 +2,9 @@
 
 // Стеклянная кнопка: стекло (по умолчанию), прозрачная, тонированная и заливка.
 // Размеры — 36 / 44 / 52 px: md и lg удобно нажимать пальцем.
-// Нажатие «жидкое»: форма вспухает, тянется за пальцем, светится в точке касания
-// и отпускает с мягким покачиванием (useGlassPress). При reduced motion — без анимаций.
+// Нажатие — только смена цвета фона и лёгкое затемнение (классы active:), форму не растягивает.
 
-import { type ButtonHTMLAttributes, type ReactNode, useRef } from "react";
-import { useRefraction } from "./engine/refraction";
-import { useGlassPress } from "./press";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export type GlassButtonVariant =
   | "glass"
@@ -18,7 +15,7 @@ export type GlassButtonVariant =
 export type GlassButtonSize = "sm" | "md" | "lg";
 
 const BASE =
-  "relative inline-flex items-center justify-center gap-8 br-full font-w-500 whitespace-nowrap select-none touch-manipulation transition-[opacity,background-color] duration-200 ease-spring motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:opacity-40 disabled:pointer-events-none";
+  "relative inline-flex items-center justify-center gap-8 br-full font-w-500 whitespace-nowrap select-none touch-manipulation transition-[background-color,opacity] duration-200 ease-spring motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:opacity-40 disabled:pointer-events-none active:brightness-95";
 
 const SIZES: Record<GlassButtonSize, string> = {
   sm: "h-36 px-14 font-13",
@@ -52,24 +49,9 @@ export function GlassButton({
   type = "button",
   ...rest
 }: Props) {
-  // одна пружина на кнопку: вспухание, натяжение за жестом, свет в точке касания
-  const ref = useGlassPress<HTMLButtonElement>();
-  // преломление фона у кромки — только у настоящего стекла (glass / destructive)
-  const glassRef = useRef<HTMLButtonElement>(null);
-  useRefraction(
-    glassRef,
-    { kind: "surface", strength: 1 },
-    variant === "glass" || variant === "destructive",
-  );
-
   return (
     <button
-      ref={(el) => {
-        ref.current = el;
-        glassRef.current = el;
-      }}
       type={type}
-      data-glass-press=""
       className={`${BASE} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
       {...rest}
     >

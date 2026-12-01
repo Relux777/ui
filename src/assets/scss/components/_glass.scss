@@ -27,52 +27,6 @@
     }
   }
 
-  // «Жидкое» нажатие: стекло светится в точке касания (--glass-x / --glass-y пишет press.ts),
-  // форма вспухает и тянется — это inline-стили пружин, здесь только свет и слой.
-  [data-glass-press] {
-    position: relative;
-    isolation: isolate;
-    transform-origin: center;
-    will-change: scale, translate;
-    -webkit-tap-highlight-color: transparent;
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.22s ease;
-      background: radial-gradient(
-        130% 140% at var(--glass-x, 50%) var(--glass-y, 50%),
-        rgb(255 255 255 / 0.55),
-        rgb(255 255 255 / 0.14) 45%,
-        transparent 72%
-      );
-    }
-
-    // коснулись — свет загорается сразу, как в iOS; отпустили — гаснет плавно
-    &[data-pressed]::after {
-      opacity: 1;
-      transition-duration: 0.06s;
-    }
-
-    [data-theme="dark"] &::after {
-      background: radial-gradient(
-        130% 140% at var(--glass-x, 50%) var(--glass-y, 50%),
-        rgb(255 255 255 / 0.22),
-        rgb(255 255 255 / 0.07) 45%,
-        transparent 72%
-      );
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      will-change: auto;
-    }
-  }
-
   // Пузырёк значения над бегунком ползунка: виден, пока тянешь или держишь
   .glass-bubble {
     position: absolute;

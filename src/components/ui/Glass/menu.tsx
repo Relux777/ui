@@ -1,27 +1,30 @@
 "use client";
 
-// Меню — порт анимации GlassMenu из Liquid Glass (github.com/zakisheriff/Liquid-Glass, MIT):
-// копия src/components/GlassMenu/GlassMenu.tsx и GlassMenu.css (появление и уход).
-// Панель вырастает из угла кнопки каплей: стекло тянется по пружине (transform, без пересчёта
-// размеров), пункты проступают из размытия; на закрытии капля втягивается обратно в кнопку.
-// Наш контракт сохранён: кнопка с aria-haspopup="menu", панель role="menu" с data-open,
-// пункты [role=menuitem], Esc и клик мимо закрывают, выбор отдаётся onSelect.
+// Меню на собственных пружинах (components/ui/Glass/spring.ts): панель появляется каплей
+// из угла кнопки — стекло тянется от её размера до размера панели, содержимое проявляется
+// и дорастает; уход — та же пружина обратно, в кнопку. Фон кнопки при нажатии не меняется.
+//
+// Панель всегда в разметке: открытость — data-open, скрытость — aria-hidden + inert,
+// поэтому и появление, и плавный уход работают без размонтирования. Esc и клик мимо
+// закрывают; при открытии фокус уходит в первый пункт, при Esc — обратно на кнопку.
 
 import { ChevronDown } from "@boxicons/react/ChevronDown";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { haptic } from "./engine/haptics";
-import { clamp, createSpring, springFrom } from "./engine/spring";
-import { useGlassPress } from "./press";
+import { clamp, createSpring, FEELS, feel } from "./spring";
 
-const OPEN = springFrom(0.36, 0.74);
-/** Недемпфированное закрытие: капля садится в кнопку с лёгким покачиванием. */
-const CLOSE = springFrom(0.42, 0.66);
-const FADE = springFrom(0.24, 1);
-const FADE_OUT = springFrom(0.2, 1);
+/** Открытие: пружина чуть медленнее нажатия — капля успевает раскрыться. */
+const OPEN = FEELS.swing;
+/** Закрытие: капля садится в кнопку с лёгким покачиванием. */
+const CLOSE = feel(0.42, 0.66);
+/** Содержимое проступает быстрее формы, без отскока. */
+const FADE_IN = feel(0.24, 1);
+const FADE_OUT = feel(0.2, 1);
 /** Ширина панели до ограничения шириной экрана. */
 const PANEL_WIDTH = 200;
 /** Конечное скругление панели — --radius-xl; капля в полёте круглая. */
 const PANEL_RADIUS = 24;
+/** Насколько капля выезжает из-под кнопки: сдвиг гаснет вместе с раскрытием. */
+const SHIFT = 4;
 
 export type GlassMenuItem = {
   id: string;
@@ -54,7 +57,6 @@ export function GlassMenu({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const glass = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const press = useGlassPress<HTMLDivElement>();
   const alignRef = useRef(align);
   useEffect(() => {
     alignRef.current = align;
@@ -64,8 +66,9 @@ export function GlassMenu({
     set: (open: boolean) => void;
   } | null>(null);
 
-  // Геометрия и пружины капли. Панель всегда в разметке: так работают и появление, и плавный
-  // уход, а суммарный размер (W×H) меряется один раз и на открытии — по нему же считается клип.
+  // Геометрия и пружины капли. Панель всегда в разметке: так работают и появление, и
+  // плавный уход, а суммарный размер (W×H) меряется на монтировании и на открытии —
+  // по нему же считается клип содержимого.
   useEffect(() => {
     const triggerEl = triggerRef.current;
     const glassEl = glass.current;
@@ -74,6 +77,7 @@ export function GlassMenu({
 
     const box = { w: 1, h: 1, W: 1, H: 1, cw: 1, ch: 1, r: 1 };
     let revealScale = 1;
+    let morphP = 0;
     let closing = false;
 
     // Пункты масштабированы к углу кнопки — режем их в собственных единицах, а не в экранных.
@@ -90,20 +94,34 @@ export function GlassMenu({
           }px)`;
     };
 
+    // Содержимое летит вместе со стеклом: тот же сдвиг из-под кнопки и свой мягкий
+    // масштаб. Текст не растягивается — масштаб общий, поэтому его и режем по капле.
+    const contentShape = () => {
+      const shift = (1 - morphP) * -SHIFT;
+      contentEl.style.transform =
+        revealScale === 1 && Math.abs(shift) < 0.01
+          ? ""
+          : `translate3d(0, ${shift.toFixed(2)}px, 0) scale(${revealScale})`;
+    };
+
     // Капля: стекло финального размера сжимается transform'ом к углу кнопки. Радиус живёт
     // в собственных единицах панели, поэтому делится на масштаб — иначе в полёте он поедет.
     const shape = (p: number) => {
+      morphP = p;
       const cw = Math.max(1, box.w + (box.W - box.w) * p);
       const ch = Math.max(1, box.h + (box.H - box.h) * p);
       const sx = cw / box.W;
       const sy = ch / box.H;
-      glassEl.style.transform = `scale(${sx}, ${sy})`;
+      glassEl.style.transform = `translate3d(0, ${((1 - p) * -SHIFT).toFixed(
+        2,
+      )}px, 0) scale(${sx}, ${sy})`;
       const land = clamp((p - 0.5) / 0.5, 0, 1);
       const r = (Math.min(cw, ch) / 2) * (1 - land) + PANEL_RADIUS * land;
       glassEl.style.borderRadius = `${r / sx}px / ${r / sy}px`;
       box.cw = cw;
       box.ch = ch;
       box.r = r;
+      contentShape();
       clip();
       // У размеров кнопки формы совпадают — на этом отрезке стекло проявляется.
       const k = clamp(p / (closing ? 0.7 : 0.35), 0, 1);
@@ -117,14 +135,14 @@ export function GlassMenu({
       const blur = 9 * (1 - t) ** 2.5;
       contentEl.style.opacity = String(t);
       revealScale = t < 0.999 ? 0.82 + 0.18 * t : 1;
-      contentEl.style.scale = revealScale === 1 ? "" : String(revealScale);
+      contentShape();
       clip();
       contentEl.style.filter =
         blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "none";
     };
 
-    const morph = createSpring(0, OPEN, (p) => shape(p));
-    const fade = createSpring(0, FADE, reveal);
+    const morph = createSpring(0, OPEN, shape);
+    const fade = createSpring(0, FADE_IN, reveal);
 
     const measure = () => {
       const W = Math.max(
@@ -147,10 +165,8 @@ export function GlassMenu({
       measure,
       set(next: boolean) {
         closing = !next;
-        fade.tune(next ? FADE : FADE_OUT);
-        fade.set(next ? 1 : 0);
-        morph.tune(next ? OPEN : CLOSE);
-        morph.set(next ? 1 : 0);
+        morph.set(next ? 1 : 0, next ? OPEN : CLOSE);
+        fade.set(next ? 1 : 0, next ? FADE_IN : FADE_OUT);
       },
     };
     animation.current = api;
@@ -168,7 +184,13 @@ export function GlassMenu({
       glassEl.style.removeProperty("border-radius");
       glassEl.style.removeProperty("width");
       glassEl.style.removeProperty("height");
-      for (const name of ["clip-path", "opacity", "scale", "filter", "width"])
+      for (const name of [
+        "clip-path",
+        "opacity",
+        "transform",
+        "filter",
+        "width",
+      ])
         contentEl.style.removeProperty(name);
     };
   }, []);
@@ -208,22 +230,15 @@ export function GlassMenu({
   }, [open]);
 
   return (
-    <div
-      ref={(el) => {
-        root.current = el;
-        press.current = el;
-      }}
-      className={`relative inline-block ${className}`}
-    >
+    <div ref={root} className={`relative inline-block ${className}`}>
       <button
         ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        data-glass-press=""
         onClick={() => setOpen((v) => !v)}
-        className="liquid-glass relative flex h-44 items-center gap-8 pl-18 pr-14 br-full font-14 font-w-500 touch-manipulation transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+        className="liquid-glass relative flex h-44 items-center gap-8 pl-18 pr-14 br-full font-14 font-w-500 touch-manipulation motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
       >
         {trigger ?? label}
         <ChevronDown
@@ -255,10 +270,8 @@ export function GlassMenu({
               key={item.id}
               type="button"
               role="menuitem"
-              data-glass-press=""
               data-destructive={item.destructive ? "" : undefined}
               onClick={() => {
-                haptic();
                 onSelect?.(item.id);
                 setOpen(false);
               }}

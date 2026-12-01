@@ -7,7 +7,6 @@ export { GlassButton } from "./button";
 export { GlassCard } from "./card";
 export type { GlassMenuItem } from "./menu";
 export { GlassMenu } from "./menu";
-export { useGlassPress } from "./press";
 export { GlassRefraction } from "./refraction";
 export type { GlassSegmentedOption } from "./segmented";
 export { GlassSegmented } from "./segmented";

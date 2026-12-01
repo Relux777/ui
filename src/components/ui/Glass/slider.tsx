@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRefraction } from "./engine/refraction";
 
 const TINTS = {
   accent: "bg-accent",
@@ -43,8 +42,6 @@ export function GlassSlider({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
-  // кромка трека преломляет фон (Chromium); в остальных браузерах — обычное стекло
-  useRefraction(track, { kind: "surface", strength: 1 });
   const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
 
   const set = (clientX: number) => {

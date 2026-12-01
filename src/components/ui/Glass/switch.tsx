@@ -1,34 +1,31 @@
 "use client";
 
-// Выключатель — порт GlassSwitch из Liquid Glass (github.com/zakisheriff/Liquid-Glass, MIT):
-// копия src/components/GlassSwitch/GlassSwitch.tsx и GlassSwitch.css. Разметка и правила — оттуда.
-//
-// iOS 26: коснулись точки — она надувается в прозрачную линзу-каплю над треком и преломляет его,
-// едет за пальцем (с резинкой и растяжением по скорости), переключается на середине пути и падает
-// обратно белой таблеткой с мягким покачиванием. Tab/Enter/Space работают как обычная кнопка.
+// Выключатель на собственных пружинах (components/ui/Glass/spring.ts).
+// Трек статичен: его цвет не меняется ни от нажатия, ни от наведения — под пальцем живёт
+// только белая точка. Она чуть набухает (лёгкая линза, максимум ×1.12) и мягко оседает
+// обратно; если потянуть — едет за пальцем с резинкой у краёв и переключается, когда
+// пересечена середина. Заливка трека едет только от checked, поэтому нажатие не меняет
+// фон. Тап, Enter и Space переключают как обычная кнопка; при prefers-reduced-motion
+// полёта нет — точка и заливка встают сразу.
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { haptic } from "./engine/haptics";
-import { useRefraction } from "./engine/refraction";
-import { guardSelection } from "./engine/selection";
 import {
   clamp,
-  createJelly,
   createSpring,
+  FEELS,
+  feel,
   prefersReducedMotion,
   rubberband,
-  SPRINGS,
-  springFrom,
-} from "./engine/spring";
+} from "./spring";
 
-/** Точка возвращается коротким мягким оседанием, без желатинового отскока. */
-const SETTLE = springFrom(0.36, 0.68);
-/** Цвет трека проявляется примерно за треть секунды — без «щёлчка» в зелёный. */
-const TINT = springFrom(0.5, 1);
-/** В покое точка — таблетка 0.655 от коробки линзы (38×25 из 58×38), как в оригинале. */
-const REST = 0.655;
+/** Насколько точка набухает под пальцем: лёгкая линза, максимум ×1.12. */
+const LIFT_SCALE = 0.12;
 /** Ход точки: 64 − 2·2 − 38 — точка встаёт по краям трека без зазоров. */
 const TRAVEL = 22;
+/** Отпустили — точка оседает обратно с мягким покачиванием. */
+const SETTLE = feel(0.36, 0.68);
+/** Заливка проявляется без отскока, чтобы цвет не «щёлкал». */
+const TINT = feel(0.5, 1);
 
 const TINTS = {
   accent: "var(--accent)",
@@ -59,83 +56,31 @@ export function GlassSwitch({
   const sync = useRef<((value: boolean) => void) | null>(null);
   const [pressed, setPressed] = useState(false);
 
-  // Поднятая точка — линза: движок преломляет трек и то, что под ним, уменьшает его внутри
-  // линзы. Пока линза не поднялась, копия под ней спит — не тратим кадры зря.
-  useRefraction(
-    thumb,
-    {
-      kind: "lens",
-      zoom: 0.72,
-      zoomX: 1,
-      dispersion: 0,
-      stretch: 1,
-      copy: "refract",
-      strength: 1,
-    },
-    true,
-    ref,
-    () =>
-      Number.parseFloat(
-        ref.current?.style.getPropertyValue("--lg-lift") || "0",
-      ) > 0.01,
-  );
-
   useEffect(() => {
     const el = ref.current;
     const knob = thumb.current;
     const track = fill.current;
     if (!el || !knob || !track) return;
 
-    // x — положение точки (0…1), lift — насколько надулась, glass — насколько она читается
-    // линзой (вверх — вместе с подъёмом, вниз — только вниз: качание пружины подъёма не должно
-    // мигать линзой, прежде чем точка снова станет таблеткой), stretch — натяжение за жестом
-    const v = {
-      x: latest.current.checked ? 1 : 0,
-      lift: 0,
-      glass: 0,
-      stretch: 0,
-    };
+    // x — положение точки (0…1), lift — насколько она набухла (0…1)
+    const v = { x: latest.current.checked ? 1 : 0, lift: 0 };
 
     const paint = () => {
-      // В оригинале коробка линзы 58×38, а в покое она сжата множителем REST. У нас коробка в CSS
-      // уже в покое (38×25), поэтому масштаб считаем относительно неё: размеры те же, а transform
-      // честно растёт от 1 к 1/REST — так точку видно и в тестах, и в отладчике.
-      const s = REST + (1 - REST) * v.lift;
-      const scale = s / REST;
-      const sx = scale * (1 + v.stretch);
-      const sy = scale * (1 - v.stretch * 0.5);
-      knob.style.transform = `translate(${v.x * TRAVEL}px, 0) scale(${sx}, ${sy})`;
-      const l = clamp(v.glass, 0, 1);
-      // Дырка под поднятой линзой: трек не рисуется под ней, иначе линза показала бы его дважды.
-      el.style.setProperty(
-        "--lg-knob-x",
-        `${(21 + v.x * TRAVEL).toFixed(2)}px`,
-      );
-      el.style.setProperty(
-        "--lg-hole",
-        `${(l > 0.01 ? 23 * s * (1 + v.stretch) : 0).toFixed(2)}px`,
-      );
-      el.style.setProperty("--lg-lift", String(l));
-      el.toggleAttribute("data-lifted", l > 0.01);
+      // Пружина лифта честно покачивается — размер держим в договорных 0…1.12.
+      const lift = clamp(v.lift, 0, 1);
+      knob.style.transform = `translate(${(v.x * TRAVEL).toFixed(2)}px, 0) scale(${(
+        1 + LIFT_SCALE * lift
+      ).toFixed(3)})`;
+      el.style.setProperty("--lg-lift", String(lift));
+      el.toggleAttribute("data-lifted", lift > 0.01);
     };
 
-    // Точка растягивается по скорости и покачивается, когда останавливается.
-    const jelly = createJelly(
-      (value) => {
-        v.stretch = value;
-        paint();
-      },
-      0.14,
-      5,
-    );
-    const position = createSpring(v.x, SPRINGS.snap, (value, velocity) => {
+    const position = createSpring(v.x, FEELS.swing, (value) => {
       v.x = value;
-      jelly.feed(velocity);
       paint();
     });
-    const lift = createSpring(0, SPRINGS.lift, (value) => {
+    const lift = createSpring(0, FEELS.press, (value) => {
       v.lift = value;
-      v.glass = lift.target ? value : Math.min(v.glass, value);
       paint();
     });
     const color = createSpring(
@@ -148,10 +93,10 @@ export function GlassSwitch({
     track.style.opacity = latest.current.checked ? "1" : "0";
     paint();
 
+    // Внешнее состояние (checked) переводит точку и заливку пружинами.
     sync.current = (value) => {
-      position.tune(SPRINGS.snap);
-      position.set(value ? 1 : 0);
-      color.set(value ? 1 : 0);
+      position.set(value ? 1 : 0, FEELS.swing);
+      color.set(value ? 1 : 0, TINT);
     };
 
     // Точка должна пройти большую часть пути: случайное касание у середины не переключит.
@@ -167,20 +112,20 @@ export function GlassSwitch({
     let dropTimer = 0;
     let ignoreClick = false;
     let staleTimer = 0;
-    let unguard: (() => void) | null = null;
 
     const drop = (delay: number) => {
       clearTimeout(dropTimer);
-      // «Уменьшение движения» — без полёта линзы: сразу вниз.
-      if (prefersReducedMotion()) {
-        lift.tune(SETTLE);
-        lift.set(0);
-        return;
-      }
+      // «Уменьшение движения»: точка вообще не поднимается, значит и оседать нечему.
+      if (prefersReducedMotion()) return;
       dropTimer = window.setTimeout(() => {
-        lift.tune(SETTLE);
-        lift.set(0);
+        lift.set(0, SETTLE);
       }, delay);
+    };
+
+    // Переключили: точка едет в новое положение сразу, заливка — от checked (эффект ниже).
+    const apply = (next: boolean) => {
+      position.set(next ? 1 : 0, FEELS.swing);
+      if (next !== latest.current.checked) latest.current.onChange(next);
     };
 
     const listen = () => {
@@ -192,8 +137,6 @@ export function GlassSwitch({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
-      unguard?.();
-      unguard = null;
     };
 
     const down = (event: PointerEvent) => {
@@ -214,11 +157,9 @@ export function GlassSwitch({
       } catch {
         /* без захвата жесты слушаем на window */
       }
-      unguard = guardSelection(el);
-      lift.tune(SPRINGS.lift);
-      lift.set(1);
+      // При reduced motion точка не набухает: остаётся только мгновенное переключение.
+      if (!prefersReducedMotion()) lift.set(1, FEELS.press);
       setPressed(true);
-      haptic();
       listen();
     };
 
@@ -236,11 +177,7 @@ export function GlassSwitch({
           : raw > 1
             ? 1 + rubberband((raw - 1) * TRAVEL, TRAVEL, 0.6) / TRAVEL
             : raw;
-      position.tune(SPRINGS.drag);
-      position.set(over);
-      const on = flips(current.from, raw);
-      if ((color.target === 1) !== on) haptic();
-      color.set(on ? 1 : 0);
+      position.set(over, FEELS.press);
     };
 
     const up = (event: PointerEvent) => {
@@ -259,11 +196,8 @@ export function GlassSwitch({
       const next = moved
         ? flips(from, from + (event.clientX - x) / TRAVEL)
         : !latest.current.checked;
-      position.tune(SPRINGS.snap);
-      position.set(next ? 1 : 0);
-      color.set(next ? 1 : 0);
-      if (next !== latest.current.checked) latest.current.onChange(next);
-      // Быстрый тап держит линзу чуть дольше, чтобы её было видно летящей.
+      apply(next);
+      // Быстрый тап держит лифт чуть дольше, чтобы увеличение точки было видно.
       drop(moved ? 0 : Math.max(0, 200 - (performance.now() - at)));
     };
 
@@ -277,18 +211,17 @@ export function GlassSwitch({
     };
 
     const click = (event: MouseEvent) => {
+      // Клик от только что обработанного касания гасим, клавиатурный (detail = 0) — нет.
       if (ignoreClick) {
         ignoreClick = false;
-        return;
+        if (event.detail > 0) return;
       }
-      // Щелчок с клавиатуры и программного нажатия: lift, как у касания.
       event.preventDefault();
-      const next = !latest.current.checked;
-      lift.tune(SPRINGS.lift);
-      lift.set(1);
-      drop(220);
-      latest.current.onChange(next);
-      sync.current?.(next);
+      if (!prefersReducedMotion()) {
+        lift.set(1, FEELS.press);
+        drop(220);
+      }
+      apply(!latest.current.checked);
     };
 
     el.addEventListener("pointerdown", down);
@@ -300,12 +233,9 @@ export function GlassSwitch({
       position.stop();
       lift.stop();
       color.stop();
-      jelly.stop();
       sync.current = null;
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("click", click);
-      el.style.removeProperty("--lg-knob-x");
-      el.style.removeProperty("--lg-hole");
       el.style.removeProperty("--lg-lift");
       delete el.dataset.lifted;
       knob.style.removeProperty("transform");
@@ -313,7 +243,7 @@ export function GlassSwitch({
     };
   }, []);
 
-  // Внешнее состояние изменилось — точка едет к нему пружиной.
+  // Внешнее состояние изменилось — точка и заливка едут к нему пружинами.
   useEffect(() => {
     sync.current?.(checked);
   }, [checked]);
@@ -332,11 +262,7 @@ export function GlassSwitch({
     >
       <span className="lg-switch__track" aria-hidden="true" />
       <span ref={fill} className="lg-switch__fill" aria-hidden="true" />
-      <span
-        ref={thumb}
-        className="lg-glass lg-switch__thumb"
-        aria-hidden="true"
-      >
+      <span ref={thumb} className="lg-switch__thumb" aria-hidden="true">
         <span className="lg-switch__face" aria-hidden="true" />
       </span>
     </button>

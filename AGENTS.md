@@ -107,14 +107,13 @@ src/components/NavBar      нижнее меню «Жидкое стекло»: 
                            язык, шрифт, тема, «Быстрый переход» (только где есть разделы), сколько прочитано
 src/components/DocsTabs    вкладки справки (tabs.ts — данные и выбор по адресу, под тестом)
 src/components/ui/Sheet       окно-лист на <dialog> (.sheet): смахивание, размытие под листом, тень под верхом при прокрутке
-src/components/ui/Glass       Liquid Glass: стеклянные кнопка, сегменты, таб-бар, переключатель, меню, ползунок, карточка
-                             engine/ — портированный движок оригинала (MIT): spring.ts (пружины), lensTrack.ts (линза
-                             таб-бара/сегментов: зажатие активного и перетяжка), refraction.ts + mirror.ts + quality.ts
-                             (преломление и отражение по краям, копия элемента), haptics.ts, selection.ts
-                             (.liquid-glass + классы; нажатие — useGlassPress + spring.ts (пружины, свет в точке касания);
-                             преломление — GlassRefraction, только Chromium; классы трека/линзы — components/_lens-track.scss;
-                             выключатель и меню — components/_lg-switch.scss, _lg-menu.scss; преломление — _lg-refract.scss;
-                             страница /docs/components/liquid-glass, демо — _glass-demo.tsx)
+src/components/ui/Glass       Liquid Glass — свой движок без внешних зависимостей: кнопка, сегменты, таб-бар,
+                             переключатель, меню, ползунок, карточка. spring.ts — пружины; use-selection.ts —
+                             выбор с линзой (пилюля + линза на --lg-x / --lg-lift / --lg-stretch); цвета —
+                             --lg-active, --lg-pill, --lg-track-fill. Стили: components/_glass.scss,
+                             _lens-track.scss, _lg-switch.scss, _lg-menu.scss. Преломление по кромке —
+                             GlassRefraction (свой SVG-фильтр, Chromium). Нажатие форму не растягивает.
+                             Страница /docs/components/liquid-glass, демо — _glass-demo.tsx
 src/components/ui/Modal      модальное окно на <dialog> (.modal в _sheet.scss): позиции center/right/left/bottom + phone,
                              затемнение фона — backdrop blur (по умолчанию, сила в blur) / dim (плотный фон без
                              размытия: процент dim, тон tone theme/dark/light) / none,

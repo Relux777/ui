@@ -1,13 +1,13 @@
 "use client";
 
-// Трек с линзой: разметка и классы как в Liquid Glass, поведение — их useLensTrack.
-// Таб-бар: зажали активный пункт — таблетка надувается в линзу, которую можно вести пальцем
-// по пунктам (выбор переключается на отпускании). Сегменты: то же, но компактнее.
+// Трек выбора: стеклянный бар, пилюля выбранного пункта и линза, которая поднимается
+// при касании. Собственный движок (use-selection): без копий DOM и без преломляющих
+// фильтров — поэтому фон бара статичен, а линза дешёвая по отрисовке.
+// Цвет активного пункта — переменная --lg-active (по умолчанию accent).
 
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { useRef } from "react";
-import { useLensTrack } from "./engine/lensTrack";
-import { useRefraction } from "./engine/refraction";
+import { useLensTrack } from "./use-selection";
 
 export type LensTrackItem = { id: string; label: string; icon?: ReactNode };
 
@@ -33,49 +33,7 @@ export function LensTrack({
   ref?: Ref<HTMLDivElement>;
 }) {
   const bar = useRef<HTMLDivElement>(null);
-  const glass = useRef<HTMLSpanElement>(null);
-  const lens = useRef<HTMLSpanElement>(null);
-  const select = useRef<HTMLSpanElement>(null);
-  const tabbar = variant === "tabbar";
-
-  // стекло бара: фон гнётся у кромки (Chromium), в остальных браузерах просто стекло
-  useRefraction(glass, { kind: "surface", strength: 1 });
-
-  // сама линза: увеличенная копия бара с преломлением по краям — «края отражаются»
-  useRefraction(
-    lens,
-    {
-      kind: "lens",
-      strength: 1,
-      stretch: 1,
-      bezel: tabbar ? 24 : 16,
-      zoom: tabbar ? 1.04 : 1.1,
-      dispersion: 1,
-      copy: "refract",
-      copyOnly: true,
-    },
-    true,
-    bar,
-    () => bar.current?.hasAttribute("data-lifted") ?? false,
-  );
-
-  useLensTrack(
-    { bar, glass, lens, select },
-    {
-      count: items.length,
-      index,
-      onSelect: onChange,
-      // линза поднимается выше бара на эту величину и чуть шире слота
-      overhang: tabbar ? 14 : 12,
-      spread: tabbar ? 0.3 : 0.16,
-      contentZoom: tabbar ? 1.04 : 1.1,
-      copied: true,
-      // насколько распухает весь бар при касании
-      swell: tabbar ? 8 : 14,
-      // таб-бар и сегменты не тянутся вниз/вверх за жестом
-      pull: false,
-    },
-  );
+  useLensTrack(bar, { count: items.length, index, onSelect: onChange });
 
   return (
     <div
@@ -86,7 +44,6 @@ export function LensTrack({
       }}
       role="tablist"
       aria-label={label}
-      data-liquid-glass=""
       style={
         { "--lg-count": items.length, "--lg-index": index } as CSSProperties
       }
@@ -99,12 +56,8 @@ export function LensTrack({
         .filter(Boolean)
         .join(" ")}
     >
-      <span
-        ref={glass}
-        className="lg-glass lg-track__glass"
-        aria-hidden="true"
-      />
-      <span ref={select} className="lg-track__select" aria-hidden="true" />
+      <span className="lg-track__glass" aria-hidden="true" />
+      <span className="lg-track__pill" aria-hidden="true" />
       {items.map((item, i) => (
         <button
           key={item.id}
@@ -113,23 +66,18 @@ export function LensTrack({
           aria-selected={i === index}
           aria-label={item.label}
           tabIndex={i === index ? 0 : -1}
-          data-lg-item={i}
+          data-item={i}
           className="lg-track__item"
         >
           {item.icon ? (
-            <span className="lg-nav__icon lg-nav__icon--active">
+            <span className="lg-track__icon" aria-hidden="true">
               {item.icon}
             </span>
           ) : null}
-          {labels ? <span className="lg-nav__label">{item.label}</span> : null}
+          {labels ? <span className="lg-track__label">{item.label}</span> : null}
         </button>
       ))}
-      <span
-        ref={lens}
-        className="lg-glass lg-track__lens"
-        data-lg-mirror-bare=""
-        aria-hidden="true"
-      />
+      <span className="lg-track__lens" aria-hidden="true" />
     </div>
   );
 }

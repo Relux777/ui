@@ -1,138 +1,134 @@
 // components/_lens-track.scss
-// Трек с линзой для таб-бара и сегментов — порт LensTrack из Liquid Glass
-// (github.com/zakisheriff/Liquid-Glass, MIT) под наши токены и классы.
-// В покое выбранный пункт — плоская таблетка. Коснулись активного — таблетка надувается
-// в прозрачную преломляющую линзу над баром, едет за пальцем (наклоняется и тянется по скорости),
-// увеличивает то, что под ней, и падает в ближайший слот с покачиванием.
-// Логику ведут пружины (engine/spring.ts) и lens-track.ts, здесь только форма и свет.
+// Наш движок выбора для таб-бара и сегментов.
+// В покое выбранный пункт подсвечен пилюлей. Коснулись — над ним поднимается стеклянная линза:
+// едет за пальцем (позиция и натяжение приходят из use-selection в --lg-x / --lg-lift / --lg-stretch),
+// подсвечивает пункт под собой, а на отпускании выбор падает в ближайший.
+// Фон бара статичен: при нажатии не меняются ни цвет, ни размытие — двигаются только пилюля и линза.
+// Цвет активного пункта — переменная --lg-active: её можно переопределить на любом треке.
 
 @layer components {
-  // ── переменные: наши токены вместо --lg-* из base.css ───────────────────────
   :root {
-    --lg-fg: var(--foreground);
-    --lg-fill: var(--surface);
-    --lg-accent: var(--accent);
-    --lg-ring: var(--secondary);
-    --lg-font: inherit;
-    --lg-tab-selection: var(--surface);
-    --lg-segment-selection: var(--surface);
-  }
-
-  // ── стекло трека и линзы: фон, размытие, кромка, блик при касании ───────────
-  .lg-glass {
-    position: relative;
-    isolation: isolate;
-    background: color-mix(
-      in oklab,
-      var(--lg-glass-fill, var(--surface)) 62%,
-      transparent
-    );
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
-      0 12px 28px -14px rgb(0 0 0 / 0.35);
-  }
-
-  // размытие только там, где фильтр не съедает уже нарисованные иконки
-  .lg-glass::after,
-  .lg-track__glass {
-    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.05);
-    backdrop-filter: blur(14px) saturate(190%) brightness(1.05);
-  }
-
-  // светлая кромка: свет на ребре стекла
-  .lg-glass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    padding: 1px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      rgb(255 255 255 / 0.85),
-      rgb(255 255 255 / 0) 35%,
-      rgb(255 255 255 / 0) 65%,
-      rgb(255 255 255 / 0.55)
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
-
-  // блик под пальцем (--lg-x / --lg-y пишет JS)
-  .lg-glass::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      130% 140% at var(--lg-x, 50%) var(--lg-y, 50%),
-      rgb(255 255 255 / 0.5),
-      rgb(255 255 255 / 0.12) 45%,
-      transparent 70%
-    );
-    transition: opacity 0.2s ease;
-  }
-
-  .lg-glass[data-pressed]::after {
-    opacity: 1;
-    transition-duration: 0.06s;
-  }
-
-  [data-theme="dark"] .lg-glass {
-    background: color-mix(
-      in oklab,
-      var(--lg-glass-fill, var(--surface)) 72%,
-      transparent
-    );
-    box-shadow:
-      inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
-      0 12px 28px -14px rgb(0 0 0 / 0.8);
+    /** цвет активного пункта (иконка и подпись) */
+    --lg-active: var(--accent);
+    /** пилюля выбранного пункта */
+    --lg-pill: var(--surface);
+    /** стекло бара */
+    --lg-track-fill: var(--surface);
   }
 
   // ── трек ────────────────────────────────────────────────────────────────────
   .lg-track {
     --lg-pad: 4px;
-    --lg-item-h: 54px;
+    --lg-item-h: 60px;
     --lg-item-w: 68px;
+    --lg-x: 0px;
     --lg-lift: 0;
+    --lg-stretch: 1;
     position: relative;
-    overflow: visible;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(var(--lg-item-w), 1fr);
     padding: var(--lg-pad);
     border-radius: 999px;
-    font-family: var(--lg-font);
+    font-family: inherit;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transform-origin: center;
+    isolation: isolate;
   }
 
+  .lg-track[data-pressed] {
+    cursor: grabbing;
+  }
+
+  // ── стекло бара: задано раз и не реагирует на нажатие ───────────────────────
   .lg-track__glass {
-    --lg-glass-fill: var(--lg-fill);
     position: absolute;
     inset: 0;
+    z-index: 0;
     border-radius: inherit;
     pointer-events: none;
-    z-index: 0;
+    background: color-mix(in oklab, var(--lg-track-fill) 62%, transparent);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.35),
+      0 12px 28px -14px rgb(0 0 0 / 0.35);
+    -webkit-backdrop-filter: blur(14px) saturate(180%);
+    backdrop-filter: blur(14px) saturate(180%);
   }
 
-  .lg-track[data-lifted] {
-    z-index: 10;
+  [data-theme="dark"] .lg-track__glass {
+    background: color-mix(in oklab, var(--lg-track-fill) 74%, transparent);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+      0 12px 28px -14px rgb(0 0 0 / 0.8);
   }
 
-  .lg-track[data-lifted] .lg-track__glass::after {
-    opacity: 0.42;
-    transition-duration: 120ms;
+  @media (prefers-reduced-transparency: reduce) {
+    .lg-track__glass {
+      background: var(--lg-track-fill);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
+  // ── пилюля выбранного пункта ────────────────────────────────────────────────
+  .lg-track__pill {
+    position: absolute;
+    top: var(--lg-pad);
+    bottom: var(--lg-pad);
+    left: var(--lg-pad);
+    width: calc((100% - var(--lg-pad) * 2) / var(--lg-count, 1));
+    z-index: 1;
+    border-radius: 999px;
+    background: var(--lg-pill);
+    box-shadow: var(--shadow-2);
+    pointer-events: none;
+    transform: translateX(calc(100% * var(--lg-index, 0)));
+    // пока линза поднята, пилюля уступает ей место; на отпускании проявляется сразу после
+    opacity: calc(1 - var(--lg-lift) * 1.6);
+    transition:
+      transform 0.34s var(--ease-spring-bouncy),
+      opacity 0.1s linear;
+  }
+
+  // ── линза ───────────────────────────────────────────────────────────────────
+  .lg-track__lens {
+    position: absolute;
+    top: calc(var(--lg-pad) - 6px);
+    left: var(--lg-pad);
+    width: calc((100% - var(--lg-pad) * 2) / var(--lg-count, 1));
+    height: calc(100% - var(--lg-pad) * 2 + 12px);
+    z-index: 3;
+    border-radius: 999px;
+    pointer-events: none;
+    translate: var(--lg-x) 0;
+    scale: var(--lg-stretch) 1;
+    opacity: var(--lg-lift);
+    // линза почти прозрачная: содержимое под ней остаётся читаемым, стекло только
+    // подсвечивает пункт и даёт кромку
+    background: color-mix(
+      in srgb,
+      rgb(255 255 255 / 0.1) calc(var(--lg-lift) * 100%),
+      transparent
+    );
+    box-shadow:
+      0 8px 24px -14px rgb(0 0 0 / calc(var(--lg-lift) * 0.45)),
+      inset 0 0 0 1px rgb(255 255 255 / calc(var(--lg-lift) * 0.6));
+    -webkit-backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
+    backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
+    will-change: translate, scale, opacity;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .lg-track__lens {
+      background: var(--lg-pill);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  // ── пункты ──────────────────────────────────────────────────────────────────
   .lg-track__item {
     position: relative;
     z-index: 2;
@@ -148,245 +144,97 @@
     border: 0;
     border-radius: 999px;
     background: none;
-    color: var(--lg-fg);
+    color: var(--foreground);
     font: inherit;
     white-space: nowrap;
     cursor: pointer;
-    -webkit-touch-callout: none;
+    transition: color 0.24s cubic-bezier(0.32, 0.72, 0.2, 1);
   }
 
-  .lg-track__item[aria-selected="true"] {
-    color: var(--lg-track-active, var(--lg-accent));
+  // иконка красится тем же цветом, что и подпись: активный цвет задаёт --lg-active
+  .lg-track__item svg {
+    fill: currentColor;
   }
 
-  // Подсветка пункта, над которым сейчас линза
-  .lg-track[data-previewing] .lg-track__item {
-    color: var(--lg-fg);
+  .lg-track__item[aria-selected="true"],
+  .lg-track__item[data-preview] {
+    color: var(--lg-active);
   }
 
-  .lg-track[data-previewing] .lg-track__item[data-lg-preview] {
-    color: var(--lg-track-active, var(--lg-accent));
-  }
-
-  // Под линзой настоящие подписи и иконки перекрашиваются в цвет активного пункта
-  .lg-track[data-lifted] .lg-nav__label {
-    background: var(--lg-content-tint);
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .lg-track[data-keyboard] .lg-track__item:focus-visible {
-    outline: 2px solid var(--lg-ring);
+  .lg-track__item:focus-visible {
+    outline: 2px solid var(--secondary);
     outline-offset: -3px;
   }
 
-  // ── таблетка выбора и линза ─────────────────────────────────────────────────
-  .lg-track__lens,
-  .lg-track__select {
-    position: absolute;
-    top: var(--lg-pad);
-    left: var(--lg-pad);
-    width: calc((100% - var(--lg-pad) * 2) / var(--lg-count));
-    height: calc(100% - var(--lg-pad) * 2);
-    border-radius: 999px;
-    pointer-events: none;
-    transform: translateX(calc(100% * var(--lg-index)));
-  }
-
-  // Линза: в покое невидима, при подъёме — прозрачное стекло с тенью и кромкой
-  .lg-track__lens.lg-glass {
-    z-index: 1;
-    background-color: color-mix(
-      in srgb,
-      rgb(255 255 255 / 0.12) calc(var(--lg-lift) * 100%),
-      transparent
-    );
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow:
-      0 calc(var(--lg-lift) * 8px) calc(var(--lg-lift) * 26px)
-        rgb(0 0 0 / calc(var(--lg-lift) * 0.18)),
-      inset 0 0 0 0.5px
-        color-mix(
-          in srgb,
-          rgb(255 255 255 / 0.45) calc(var(--lg-lift) * 45%),
-          transparent
-        );
-    transition: none;
-  }
-
-  .lg-track__lens.lg-glass::before {
-    opacity: calc(var(--lg-lift) * 0.5);
-    z-index: 2;
-  }
-
-  // У линзы нет блика нажатия: белая заливка серит подпись под ней
-  .lg-track__lens.lg-glass::after {
-    display: none;
-  }
-
-  // Плоская таблетка выбора: свой элемент, поэтому всегда настоящая «капсула»
-  .lg-track__select {
-    z-index: 1;
-    background: var(--lg-track-selection);
-    // на отпускании линза уменьшается, а таблетка проявляется только в самом конце —
-    // иначе полкадра видны две полупрозрачные плашки друг на друге и переход «мутнеет»
-    opacity: calc(1 - var(--lg-lift) * 6);
-    transition: opacity 0.09s linear;
-  }
-
-  .lg-track__lens {
-    opacity: 0;
-  }
-
-  .lg-track[data-lifted] .lg-track__lens.lg-glass {
-    z-index: 4;
-  }
-
-  // Размытие линзы — только там, где она действительно фильтрует фон
-  .lg-track[data-lifted] .lg-track__lens.lg-glass[data-lg-refract] {
-    -webkit-backdrop-filter: blur(0.3px) saturate(1.5) brightness(1.06);
-    backdrop-filter: blur(0.3px) saturate(1.5) brightness(1.06);
-  }
-
-  // ── таб-бар ─────────────────────────────────────────────────────────────────
-  .lg-track--tabbar {
-    --lg-item-h: 60px;
-    --lg-navigation-fill: var(--lg-fill);
-    --lg-track-selection: var(--lg-tab-selection);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-
-  .lg-track--tabbar .lg-nav__icon {
+  .lg-track__icon {
     display: grid;
     place-items: center;
     width: 26px;
     height: 26px;
   }
 
-  // biome-ignore lint/style/noDescendingSpecificity: порядок как в источнике — порт
-  .lg-track--tabbar .lg-nav__label {
-    line-height: 1.1;
+  .lg-track__label {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  // biome-ignore lint/style/noDescendingSpecificity: порядок как в источнике — порт
+  @media (prefers-reduced-motion: reduce) {
+    .lg-track__item,
+    .lg-track__pill {
+      transition: none;
+    }
+  }
+
+  // ── таб-бар: иконка и подпись ───────────────────────────────────────────────
+  .lg-track--tabbar {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
   .lg-track--tabbar .lg-track__item {
     padding-bottom: 3px;
   }
 
-  .lg-track--tabbar.lg-track--icons-only .lg-nav__icon {
+  .lg-track--icons-only {
+    --lg-item-w: 56px;
+  }
+
+  .lg-track--icons-only .lg-track__icon {
     width: 28px;
     height: 28px;
   }
 
-  .lg-track--tabbar.lg-track--labels-only {
-    --lg-item-h: 44px;
-    font-size: 15px;
-    font-weight: 600;
+  @media (width < 620px) {
+    .lg-track--tabbar {
+      --lg-item-h: 56px;
+      --lg-item-w: 60px;
+      font-size: 10px;
+    }
   }
 
-  // ── сегменты ────────────────────────────────────────────────────────────────
+  // ── сегменты: подпись в ряд с иконкой ──────────────────────────────────────
   .lg-track--segmented {
-    --lg-pad: 4px;
     --lg-item-h: 36px;
     --lg-item-w: 64px;
-    --lg-track-selection: var(--lg-segment-selection);
-    --lg-track-active: var(--lg-fg);
+    --lg-active: var(--foreground);
     font-size: 15px;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
 
-  // biome-ignore lint/style/noDescendingSpecificity: порядок как в источнике — порт
   .lg-track--segmented .lg-track__item {
     flex-direction: row;
     gap: 6px;
     padding: 0 16px;
-    color: var(--lg-fg);
   }
 
-  .lg-track--sm.lg-track--segmented {
-    --lg-item-h: 28px;
-    --lg-pad: 3px;
-    font-size: 13px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lg-glass::after,
-    .lg-track__lens {
-      transition: none;
+  @media (width < 620px) {
+    .lg-track--segmented {
+      --lg-item-h: 34px;
+      --lg-item-w: 56px;
+      font-size: 13px;
     }
-  }
-
-  // Перелив цвета при смене пункта: иконка и подпись едут в новый цвет плавно, а не скачком.
-  // Иконки наследуют currentColor, поэтому один переход на пункте красит обе части.
-  .lg-track[data-liquid-glass] .lg-track__item {
-    transition:
-      color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1),
-      opacity 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
-  }
-
-  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
-  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
-    transition:
-      color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1),
-      -webkit-text-fill-color 0.26s cubic-bezier(0.32, 0.72, 0.2, 1);
-  }
-
-  .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon svg {
-    fill: currentColor;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .lg-track[data-liquid-glass] .lg-track__item,
-    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__icon,
-    .lg-track[data-liquid-glass] .lg-track__item .lg-nav__label {
-      transition: none;
-    }
-  }
-
-  // ── копия бара внутри линзы ─────────────────────────────────────────────────
-  // Линза показывает увеличенную копию бара. Её содержимое красим в цвет активного пункта,
-  // иначе под линзой видна тёмная иконка, хотя пункт уже подсвечен.
-  .lg-track[data-liquid-glass].lg-track[data-lg-copy] > .lg-track__item {
-    color: var(--lg-track-active, var(--lg-accent));
-  }
-
-  .lg-track[data-liquid-glass].lg-track[data-lg-copy] .lg-nav__label {
-    background: none;
-    color: var(--lg-track-active, var(--lg-accent));
-    -webkit-text-fill-color: currentColor;
-  }
-
-  .lg-track[data-liquid-glass].lg-track[data-lg-copy] .lg-nav__icon svg {
-    fill: currentColor;
-  }
-
-  // своё стекло и своя таблетка в копии не нужны: внутри линзы они дали бы второй контур
-  [data-lg-copy] > .lg-track__glass,
-  [data-lg-copy] > .lg-track__select {
-    visibility: hidden;
-  }
-
-  // настоящие иконки и подписи вырезаем ровно по следу линзы (переменную считает движок)
-  .lg-track[data-lifted]:not([data-lg-copy])
-    > .lg-track__item
-    :is(.lg-nav__label, .lg-nav__icon) {
-    -webkit-mask: var(--lg-content-hide, none);
-    mask: var(--lg-content-hide, none);
-    -webkit-mask-composite: source-out, source-over, source-over, source-over;
-    mask-composite: subtract, add, add, add;
-  }
-
-  // пока линза не поднята, копия в ней спрятана
-  .lg-track:not([data-lifted]) .lg-track__lens > .lg-mirror {
-    visibility: hidden;
   }
 }

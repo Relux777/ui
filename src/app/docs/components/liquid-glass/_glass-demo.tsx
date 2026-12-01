@@ -11,7 +11,6 @@ import { Trash } from "@boxicons/react/Trash";
 import { User } from "@boxicons/react/User";
 import { useState } from "react";
 import {
-  GlassButton,
   GlassMenu,
   GlassRefraction,
   GlassSegmented,
@@ -22,36 +21,6 @@ import {
 import { GLASS_BG } from "./_glass-bg";
 
 const HINT = "font-12 text-white/85";
-
-// Превью для раздела «Установка»: кнопки со стеклом и выключатель
-export function InstallButtonsPreview() {
-  const [on, setOn] = useState(true);
-  return (
-    <div className="p-24 br-xl bg-[linear-gradient(135deg,var(--violet-500),var(--pink-400))] flex flex-wrap items-center gap-12">
-      <GlassButton>Что получится</GlassButton>
-      <GlassButton variant="tinted">Стекло</GlassButton>
-      <GlassSwitch checked={on} onChange={setOn} label="Демо" />
-    </div>
-  );
-}
-
-// Превью для раздела «Установка»: сегменты
-export function InstallSegmentedPreview() {
-  const [period, setPeriod] = useState<"day" | "week" | "month">("day");
-  return (
-    <div className="p-24 br-xl bg-[linear-gradient(135deg,var(--violet-500),var(--pink-400))] flex flex-wrap items-center gap-12">
-      <GlassSegmented
-        value={period}
-        onChange={setPeriod}
-        options={[
-          { id: "day", label: "День" },
-          { id: "week", label: "Неделя" },
-          { id: "month", label: "Месяц" },
-        ]}
-      />
-    </div>
-  );
-}
 
 export function SegmentedDemo() {
   const [period, setPeriod] = useState<"day" | "week" | "month" | "year">(
