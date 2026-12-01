@@ -1,4 +1,4 @@
-/*! RenDit Code v0.11.5 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.6 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-content { syntax: "*"; inherits: false; initial-value: ""; }
@@ -205,6 +205,9 @@
   }
   .bottom-full {
     bottom: 100%;
+  }
+  .-left-1 {
+    left: -1px;
   }
   .left-0 {
     left: 0;
@@ -717,6 +720,9 @@
   .w-200 {
     width: 200px;
   }
+  .w-220 {
+    width: 220px;
+  }
   .w-24 {
     width: 24px;
   }
@@ -1088,6 +1094,9 @@
   }
   .h-80 {
     height: 80px;
+  }
+  .h-88 {
+    height: 88px;
   }
   .h-96 {
     height: 96px;
@@ -1907,6 +1916,15 @@
   .br-\[100\%\] {
     border-radius: 100%;
   }
+  .br-\[42px\] {
+    border-radius: 42px;
+  }
+  .br-\[50px\] {
+    border-radius: 50px;
+  }
+  .br-\[56px\] {
+    border-radius: 56px;
+  }
   .br-full {
     border-radius: 9999px;
   }
@@ -2460,6 +2478,15 @@
   .bg-white\/90 {
     background-color: color-mix(in oklab, var(--white) 90%, transparent);
   }
+  .bg-\[conic-gradient\(from_120deg\,\#f7f7f9\,\#9fa0a8_20\%\,\#ffffff_38\%\,\#8b8c95_58\%\,\#ececef_76\%\,\#b9bac2_100\%\)\] {
+    background-image: conic-gradient(from 120deg,#f7f7f9,#9fa0a8 20%,#ffffff 38%,#8b8c95 58%,#ececef 76%,#b9bac2 100%);
+  }
+  .bg-\[conic-gradient\(from_210deg\,\#f7f7f9\,\#a9a9b3_18\%\,\#ffffff_32\%\,\#8f8f9a_48\%\,\#ececef_64\%\,\#f7f7f9\)\] {
+    background-image: conic-gradient(from 210deg,#f7f7f9,#a9a9b3 18%,#ffffff 32%,#8f8f9a 48%,#ececef 64%,#f7f7f9);
+  }
+  .bg-\[conic-gradient\(from_210deg_at_50\%_40\%\,\#f7f7f9\,\#a9a9b3_18\%\,\#ffffff_32\%\,\#8f8f9a_48\%\,\#ececef_64\%\,\#9a9aa5_82\%\,\#f7f7f9\)\] {
+    background-image: conic-gradient(from 210deg at 50% 40%,#f7f7f9,#a9a9b3 18%,#ffffff 32%,#8f8f9a 48%,#ececef 64%,#9a9aa5 82%,#f7f7f9);
+  }
   .bg-\[conic-gradient\(var\(--secondary\)_70\%\,color-mix\(in_oklab\,var\(--foreground\)_10\%\,transparent\)_0\)\] {
     background-image: conic-gradient(var(--secondary) 70%,color-mix(in oklab,var(--foreground) 10%,transparent) 0);
   }
@@ -2478,8 +2505,14 @@
   .bg-\[linear-gradient\(115deg\,\#fff6d6_0\%\,\#f3d78b_20\%\,\#b07c24_42\%\,\#ffe9b3_58\%\,\#d9a63d_78\%\,\#fff3c6_100\%\)\] {
     background-image: linear-gradient(115deg,#fff6d6 0%,#f3d78b 20%,#b07c24 42%,#ffe9b3 58%,#d9a63d 78%,#fff3c6 100%);
   }
+  .bg-\[linear-gradient\(135deg\,\#e9e9ec_0\%\,\#fafafb_16\%\,\#c9c9d1_34\%\,\#f3f3f5_52\%\,\#b6b6c0_72\%\,\#fdfdfe_100\%\)\] {
+    background-image: linear-gradient(135deg,#e9e9ec 0%,#fafafb 16%,#c9c9d1 34%,#f3f3f5 52%,#b6b6c0 72%,#fdfdfe 100%);
+  }
   .bg-\[linear-gradient\(135deg\,\#ed70a7\,\#f7ae49\)\] {
     background-image: linear-gradient(135deg,#ed70a7,#f7ae49);
+  }
+  .bg-\[linear-gradient\(135deg\,\#f3e2ad_0\%\,\#c9a44c_35\%\,\#fff4cf_50\%\,\#b88f36_68\%\,\#e8d59a_100\%\)\] {
+    background-image: linear-gradient(135deg,#f3e2ad 0%,#c9a44c 35%,#fff4cf 50%,#b88f36 68%,#e8d59a 100%);
   }
   .bg-\[linear-gradient\(135deg\,color-mix\(in_oklab\,var\(--violet-400\)_30\%\,transparent\)\,color-mix\(in_oklab\,var\(--lime-300\)_30\%\,transparent\)\)\] {
     background-image: linear-gradient(135deg,color-mix(in oklab,var(--violet-400) 30%,transparent),color-mix(in oklab,var(--lime-300) 30%,transparent));
@@ -2505,8 +2538,38 @@
   .bg-\[linear-gradient\(135deg\,var\(--violet-500\)\,var\(--pink-400\)\)\] {
     background-image: linear-gradient(135deg,var(--violet-500),var(--pink-400));
   }
+  .bg-\[linear-gradient\(150deg\,var\(--metal-1\)\,var\(--metal-2\)_55\%\,var\(--metal-3\)\)\] {
+    background-image: linear-gradient(150deg,var(--metal-1),var(--metal-2) 55%,var(--metal-3));
+  }
+  .bg-\[linear-gradient\(155deg\,\#d7d7dc_0\%\,\#8f8f98_30\%\,\#e6e6ea_48\%\,\#6f6f78_66\%\,\#c7c7cd_100\%\)\] {
+    background-image: linear-gradient(155deg,#d7d7dc 0%,#8f8f98 30%,#e6e6ea 48%,#6f6f78 66%,#c7c7cd 100%);
+  }
+  .bg-\[linear-gradient\(160deg\,\#2b2b33\,\#0f0f12\)\] {
+    background-image: linear-gradient(160deg,#2b2b33,#0f0f12);
+  }
+  .bg-\[linear-gradient\(160deg\,\#f4f4f6_0\%\,\#b9b9c2_28\%\,\#ececef_46\%\,\#8e8e99_64\%\,\#dcdce1_100\%\)\] {
+    background-image: linear-gradient(160deg,#f4f4f6 0%,#b9b9c2 28%,#ececef 46%,#8e8e99 64%,#dcdce1 100%);
+  }
+  .bg-\[linear-gradient\(160deg\,\#f7f7f9\,\#9fa0a8_55\%\,\#ffffff\)\] {
+    background-image: linear-gradient(160deg,#f7f7f9,#9fa0a8 55%,#ffffff);
+  }
+  .bg-\[linear-gradient\(160deg\,\#fafafa\,\#c6c6cf_50\%\,\#f2f2f4\)\] {
+    background-image: linear-gradient(160deg,#fafafa,#c6c6cf 50%,#f2f2f4);
+  }
+  .bg-\[linear-gradient\(180deg\,\#0b0b0d\,\#1b1b20\)\] {
+    background-image: linear-gradient(180deg,#0b0b0d,#1b1b20);
+  }
   .bg-\[linear-gradient\(180deg\,\#0c0e12\,\#15171d\)\] {
     background-image: linear-gradient(180deg,#0c0e12,#15171d);
+  }
+  .bg-\[linear-gradient\(180deg\,\#5f5f66_0\%\,\#2e2e33_45\%\,\#4b4b52_55\%\,\#1c1c20_100\%\)\] {
+    background-image: linear-gradient(180deg,#5f5f66 0%,#2e2e33 45%,#4b4b52 55%,#1c1c20 100%);
+  }
+  .bg-\[linear-gradient\(180deg\,\#fdfdfd_0\%\,\#c9c9d1_45\%\,\#a7a7b1_50\%\,\#e4e4e8_55\%\,\#f7f7f8_100\%\)\] {
+    background-image: linear-gradient(180deg,#fdfdfd 0%,#c9c9d1 45%,#a7a7b1 50%,#e4e4e8 55%,#f7f7f8 100%);
+  }
+  .bg-\[linear-gradient\(90deg\,\#8b8c95\,\#f2f2f4\,\#9fa0a8\)\] {
+    background-image: linear-gradient(90deg,#8b8c95,#f2f2f4,#9fa0a8);
   }
   .bg-\[linear-gradient\(90deg\,var\(--secondary\)_50\%\,transparent_50\%\)\] {
     background-image: linear-gradient(90deg,var(--secondary) 50%,transparent 50%);
@@ -2522,6 +2585,9 @@
   }
   .bg-\[radial-gradient\(60\%_80\%_at_20\%_0\%\,color-mix\(in_oklab\,var\(--violet-400\)_35\%\,transparent\)\,transparent\)\] {
     background-image: radial-gradient(60% 80% at 20% 0%,color-mix(in oklab,var(--violet-400) 35%,transparent),transparent);
+  }
+  .bg-\[radial-gradient\(600px_300px_at_50\%_0\%\,\#ffffff\,\#d9d9de\)\] {
+    background-image: radial-gradient(600px 300px at 50% 0%,#ffffff,#d9d9de);
   }
   .bg-\[radial-gradient\(circle_at_1px_1px\,color-mix\(in_oklab\,var\(--foreground\)_9\%\,transparent\)_1px\,transparent_0\)\] {
     background-image: radial-gradient(circle at 1px 1px,color-mix(in oklab,var(--foreground) 9%,transparent) 1px,transparent 0);
@@ -2540,6 +2606,9 @@
   }
   .bg-\[repeating-linear-gradient\(45deg\,color-mix\(in_oklab\,var\(--violet-400\)_45\%\,transparent\)_0_4px\,transparent_4px_8px\)\] {
     background-image: repeating-linear-gradient(45deg,color-mix(in oklab,var(--violet-400) 45%,transparent) 0 4px,transparent 4px 8px);
+  }
+  .bg-\[repeating-linear-gradient\(90deg\,\#f2f2f4_0\,\#d9d9de_2px\,\#f7f7f8_4px\)\] {
+    background-image: repeating-linear-gradient(90deg,#f2f2f4 0,#d9d9de 2px,#f7f7f8 4px);
   }
   .bg-\[repeating-linear-gradient\(to_right\,transparent_0_7px\,var\(--border\)_7px_8px\,transparent_8px_22px\)\] {
     background-image: repeating-linear-gradient(to right,transparent 0 7px,var(--border) 7px 8px,transparent 8px 22px);
@@ -3583,8 +3652,14 @@
   .shadow-\[0_1px_2px_rgb\(0_0_0\/0\.12\)\,0_6px_12px_-4px_rgb\(0_0_0\/0\.12\)\,0_18px_32px_-12px_rgb\(0_0_0\/0\.18\)\] {
     box-shadow: 0 1px 2px rgb(0 0 0/0.12),0 6px 12px -4px rgb(0 0 0/0.12),0 18px 32px -12px rgb(0 0 0/0.18);
   }
+  .shadow-\[0_1px_2px_rgb\(0_0_0\/0\.18\)\,inset_0_1px_0_rgb\(255_255_255\/0\.9\)\] {
+    box-shadow: 0 1px 2px rgb(0 0 0/0.18),inset 0 1px 0 rgb(255 255 255/0.9);
+  }
   .shadow-\[0_1px_2px_rgb\(0_0_0\/0\.2\)\,0_12px_24px_-12px_var\(--secondary\)\] {
     box-shadow: 0 1px 2px rgb(0 0 0/0.2),0 12px 24px -12px var(--secondary);
+  }
+  .shadow-\[0_30px_60px_-30px_rgb\(0_0_0\/0\.55\)\] {
+    box-shadow: 0 30px 60px -30px rgb(0 0 0/0.55);
   }
   .shadow-\[0_5px_0_var\(--primary-hover\)\] {
     box-shadow: 0 5px 0 var(--primary-hover);
@@ -3703,8 +3778,8 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }
-  .transition-\[background-color\,opacity\] {
-    transition-property: background-color,opacity;
+  .transition-\[background-color\,opacity\,scale\] {
+    transition-property: background-color,opacity,scale;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 150ms;
   }

@@ -73,7 +73,8 @@ function step(state: State, dt: number) {
   const decay = Math.exp(-half * dt);
   const cos = Math.cos(omega * dt);
   const sin = Math.sin(omega * dt);
-  state.value = state.target + decay * (x * cos + ((v + half * x) / omega) * sin);
+  state.value =
+    state.target + decay * (x * cos + ((v + half * x) / omega) * sin);
   state.velocity =
     decay * (v * cos - ((half * v + state.stiffness * x) / omega) * sin);
 }
@@ -153,10 +154,16 @@ export function createSpring(
 }
 
 /** Резинка: чем дальше тянут, тем сильнее сопротивление — край не отрывается. */
-export const rubberband = (offset: number, dimension: number, friction = 0.55) => {
+export const rubberband = (
+  offset: number,
+  dimension: number,
+  friction = 0.55,
+) => {
   const sign = Math.sign(offset);
   const x = Math.abs(offset);
-  return sign * (1 - 1 / ((x * friction) / Math.max(dimension, 1) + 1)) * dimension;
+  return (
+    sign * (1 - 1 / ((x * friction) / Math.max(dimension, 1) + 1)) * dimension
+  );
 };
 
 /** Держит число в границах. */

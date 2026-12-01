@@ -4,6 +4,8 @@
 // пересобирается каждый кадр), пункты проступают из лёгкого размытия; на закрытии капля
 // втягивается обратно в кнопку. Кнопка при нажатии фон не меняет — под пальцем у неё
 // ничего не вспухает: движение живёт только в появлении панели.
+// Пункты небольшие: иконка 16px, подпись 13px, строка 40px — панель не выглядит огромной.
+// Наведение и фокус — плавная подсветка фона и цвета.
 // Размеры панели, скругление в полёте и прогресс пишет menu.tsx; здесь форма и пункты.
 
 @layer components {
@@ -78,17 +80,17 @@
   .lg-menu__item {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
-    min-height: 44px;
+    min-height: 40px;
     margin: 0;
-    padding: 0 14px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 18px;
+    border-radius: 14px;
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
@@ -98,6 +100,9 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease;
   }
 
   // Подсветка — только у мыши: на телефоне :hover залипает
@@ -105,8 +110,13 @@
     .lg-menu__item:hover {
       background: color-mix(in oklab, var(--foreground) 8%, transparent);
     }
+
+    .lg-menu__item[data-destructive]:hover {
+      background: color-mix(in oklab, var(--danger) 10%, transparent);
+    }
   }
 
+  // Фокус с клавиатуры — та же подсветка, но цвет не прыгает: переход общий
   .lg-menu__item:focus-visible {
     background: color-mix(in oklab, var(--foreground) 8%, transparent);
     outline: 2px solid var(--ring);
@@ -126,8 +136,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 
   .lg-menu__icon > :is(svg, .lg-symbol) {
@@ -147,6 +157,10 @@
     .lg-menu__glass,
     .lg-menu__content {
       will-change: auto;
+    }
+
+    .lg-menu__item {
+      transition: none;
     }
   }
 }

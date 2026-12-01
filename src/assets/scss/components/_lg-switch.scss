@@ -3,9 +3,10 @@
 // Трек статичен: ни фон, ни заливка не реагируют на нажатие — под пальцем живёт только
 // белая точка. В покое она — таблетка 38×25 в треке 64×28 (по 2px от края трека в крайних
 // положениях); под пальцем чуть набухает (масштаб не больше ×1.12, считает switch.tsx)
-// и мягко оседает обратно. JS (switch.tsx) ведёт пружины и пишет --lg-lift (0…1) и
-// transform точки; здесь форма, свет и тень — глубина и кромка точки растут вместе с
-// --lg-lift. CSS-переходов нет: всё движение в пружинах.
+// и мягко оседает обратно. Пока точку держат или тянут (data-pressed), она становится
+// полупрозрачным стеклом: фон, кромка и размытие плавно переходят, отпустили — плавно назад.
+// JS (switch.tsx) ведёт пружины и пишет --lg-lift (0…1) и transform точки; здесь форма,
+// свет и тень — глубина и кромка точки растут вместе с --lg-lift.
 
 @layer components {
   .lg-switch {
@@ -16,6 +17,7 @@
     --lg-switch-on: var(--accent);
     --lg-switch-track: color-mix(in oklab, var(--foreground) 14%, transparent);
     --lg-switch-thumb: var(--surface);
+    --lg-switch-glass: rgb(255 255 255 / 0.55);
     --lg-switch-edge: rgb(255 255 255 / 0.55);
     --lg-lift: 0;
     position: relative;
@@ -78,7 +80,7 @@
   }
 
   // Точка: таблетка, масштаб пишет JS. --lg-lift добавляет подъём — тень уходит ниже
-  // и по ребру проступает светлая кромка; цвет точки при нажатии не меняется.
+  // и по ребру проступает светлая кромка; цвет лица при нажатии не меняется.
   .lg-switch__thumb {
     position: absolute;
     top: calc((var(--lg-switch-h) - var(--lg-switch-thumb-h)) * 0.5);
@@ -89,6 +91,9 @@
     pointer-events: none;
     transform-origin: center;
     will-change: transform;
+    transition:
+      -webkit-backdrop-filter 0.2s ease,
+      backdrop-filter 0.2s ease;
     box-shadow:
       var(--shadow-2),
       0 calc(var(--lg-lift) * 6px) calc(1px + var(--lg-lift) * 14px)
@@ -99,15 +104,48 @@
           var(--lg-switch-edge) calc(var(--lg-lift) * 100%),
           transparent
         );
-    transition: none;
   }
 
-  // Лицо точки — белая таблетка: цвет задаёт тема, нажатие его не меняет.
+  // Лицо точки — таблетка: цвет задаёт тема; под пальцем — полупрозрачное стекло.
   .lg-switch__face {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     background: var(--lg-switch-thumb);
+    box-shadow: inset 0 0 0 0.5px transparent;
+    transition:
+      background-color 0.22s ease,
+      box-shadow 0.24s ease;
+  }
+
+  // Держим или тянем точку (data-pressed ставит switch.tsx, :active — клавиатура):
+  // точка становится полупрозрачным стеклом с мягкой кромкой.
+  .lg-switch:is([data-pressed], :active) .lg-switch__face {
+    background: var(--lg-switch-glass);
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.7);
+  }
+
+  .lg-switch:is([data-pressed], :active) .lg-switch__thumb {
+    -webkit-backdrop-filter: blur(6px) saturate(160%);
+    backdrop-filter: blur(6px) saturate(160%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .lg-switch:is([data-pressed], :active) .lg-switch__thumb {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .lg-switch:is([data-pressed], :active) .lg-switch__face {
+      background: var(--lg-switch-thumb);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lg-switch__thumb,
+    .lg-switch__face {
+      transition: none;
+    }
   }
 
   .lg-switch:focus {

@@ -209,7 +209,7 @@ done`}
       >
         <Example
           title="Варианты и размеры"
-          note="sm 36 · md 44 · lg 52 — md и lg удобно нажимать пальцем."
+          note="sm 36 · md 44 · lg 52 — md и lg удобно нажимать пальцем; нажатие уменьшает кнопку на 3 %."
           code={`<GlassButton>Стекло</GlassButton>
 <GlassButton variant="clear">Прозрачная</GlassButton>
 <GlassButton variant="tinted">Тонированная</GlassButton>

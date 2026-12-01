@@ -1,5 +1,5 @@
 @charset "UTF-8";
-/*! RenDit UI v0.11.5 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
+/*! RenDit UI v0.11.6 | MIT | готовый CSS: стили RenDit SCSS + 3292 классов RenDit Code */
 @layer theme, reset, base, layout, components, utilities;
 @layer theme {
   :root {
@@ -907,6 +907,8 @@
     --lg-x: 0px;
     --lg-lift: 0;
     --lg-stretch: 1;
+    /** ссылка на SVG-фильтр волны: её ставит lens-track.tsx (url(#lg-wave-…)) */
+    --lg-wave: none;
     position: relative;
     display: inline-grid;
     grid-auto-flow: column;
@@ -957,7 +959,7 @@
     box-shadow: var(--shadow-2);
     pointer-events: none;
     transform: translateX(calc(100% * var(--lg-index, 0)));
-    opacity: calc(1 - var(--lg-lift) * 1.6);
+    opacity: clamp(0, 1 - (var(--lg-lift) - 0.3) * 3, 1);
     transition: transform 0.34s var(--ease-spring-bouncy), opacity 0.1s linear;
   }
   .lg-track__lens {
@@ -974,9 +976,20 @@
     opacity: var(--lg-lift);
     background: color-mix(in srgb, rgba(255, 255, 255, 0.1) calc(var(--lg-lift) * 100%), transparent);
     box-shadow: 0 8px 24px -14px rgb(0, 0, 0, calc(var(--lg-lift) * 0.45)), inset 0 0 0 1px rgb(255, 255, 255, calc(var(--lg-lift) * 0.6));
-    -webkit-backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
-    backdrop-filter: blur(1.5px) saturate(150%) brightness(1.04);
     will-change: translate, scale, opacity;
+  }
+  .lg-track[data-lens-wave] .lg-track__lens {
+    -webkit-backdrop-filter: var(--lg-wave);
+    backdrop-filter: var(--lg-wave);
+  }
+  .lg-track__wave {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
   @media (prefers-reduced-transparency: reduce) {
     .lg-track__lens {
@@ -1086,6 +1099,7 @@
     --lg-switch-on: var(--accent);
     --lg-switch-track: color-mix(in oklab, var(--foreground) 14%, transparent);
     --lg-switch-thumb: var(--surface);
+    --lg-switch-glass: rgb(255 255 255 / 0.55);
     --lg-switch-edge: rgb(255 255 255 / 0.55);
     --lg-lift: 0;
     position: relative;
@@ -1145,14 +1159,39 @@
     pointer-events: none;
     transform-origin: center;
     will-change: transform;
+    transition: -webkit-backdrop-filter 0.2s ease, backdrop-filter 0.2s ease;
     box-shadow: var(--shadow-2), 0 calc(var(--lg-lift) * 6px) calc(1px + var(--lg-lift) * 14px) rgb(0, 0, 0, calc(var(--lg-lift) * 0.18)), inset 0 0 0 0.5px color-mix(in srgb, var(--lg-switch-edge) calc(var(--lg-lift) * 100%), transparent);
-    transition: none;
   }
   .lg-switch__face {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     background: var(--lg-switch-thumb);
+    box-shadow: inset 0 0 0 0.5px transparent;
+    transition: background-color 0.22s ease, box-shadow 0.24s ease;
+  }
+  .lg-switch:is([data-pressed], :active) .lg-switch__face {
+    background: var(--lg-switch-glass);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7);
+  }
+  .lg-switch:is([data-pressed], :active) .lg-switch__thumb {
+    -webkit-backdrop-filter: blur(6px) saturate(160%);
+    backdrop-filter: blur(6px) saturate(160%);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .lg-switch:is([data-pressed], :active) .lg-switch__thumb {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .lg-switch:is([data-pressed], :active) .lg-switch__face {
+      background: var(--lg-switch-thumb);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg-switch__thumb,
+    .lg-switch__face {
+      transition: none;
+    }
   }
   .lg-switch:focus {
     outline: none;
@@ -1223,17 +1262,17 @@
   .lg-menu__item {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
-    min-height: 44px;
+    min-height: 40px;
     margin: 0;
-    padding: 0 14px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 18px;
+    border-radius: 14px;
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
@@ -1243,10 +1282,14 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
   @media (hover: hover) {
     .lg-menu__item:hover {
       background: color-mix(in oklab, var(--foreground) 8%, transparent);
+    }
+    .lg-menu__item[data-destructive]:hover {
+      background: color-mix(in oklab, var(--danger) 10%, transparent);
     }
   }
   .lg-menu__item:focus-visible {
@@ -1265,8 +1308,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
   .lg-menu__icon > :is(svg, .lg-symbol) {
     width: 100%;
@@ -1283,6 +1326,9 @@
     .lg-menu__glass,
     .lg-menu__content {
       will-change: auto;
+    }
+    .lg-menu__item {
+      transition: none;
     }
   }
 }
@@ -1821,7 +1867,7 @@
   }
 }
 
-/*! RenDit Code v0.11.5 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
+/*! RenDit Code v0.11.6 | RenDit UI | сгенерировано из классов в исходниках, не редактировать */
 @property --rd-tx { syntax: "*"; inherits: false; initial-value: 0; }
 @property --rd-ty { syntax: "*"; inherits: false; initial-value: 0; }
 @layer utilities {

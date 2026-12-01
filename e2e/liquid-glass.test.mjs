@@ -409,41 +409,45 @@ test("таб-бар: клавиатура — стрелки и Home/End", async
 
 // ── кнопки: без растягивания ─────────────────────────────────────────────────
 
-test("кнопки: нажатие меняет только цвет, форму не тянет", async () => {
+test("кнопки: нажатие слегка уменьшает, форму не растягивает", async () => {
   const page = await open();
-  const point = await center(page, "[data-glass-press], .liquid-glass");
-  const box = await page.eval(`(() => {
-    const b = document.querySelector('.liquid-glass');
-    const r = b.getBoundingClientRect();
-    return { w: Math.round(r.width), h: Math.round(r.height), scale: getComputedStyle(b).scale, translate: getComputedStyle(b).translate };
+  const point = await center(page, ".liquid-glass");
+  const before = await page.eval(`(() => {
+    const b = document.querySelector(".liquid-glass");
+    return { w: b.offsetWidth, h: b.offsetHeight, rect: Math.round(b.getBoundingClientRect().width) };
   })()`);
+
   await press(page, point);
-  await sleep(300);
+  await sleep(320);
   const during = await page.eval(`(() => {
-    const b = document.querySelector('.liquid-glass');
-    const r = b.getBoundingClientRect();
+    const b = document.querySelector(".liquid-glass");
     return {
-      w: Math.round(r.width), h: Math.round(r.height),
-      scale: getComputedStyle(b).scale,
-      translate: getComputedStyle(b).translate,
-      inlineScale: b.style.scale, inlineTranslate: b.style.translate,
-      pressed: b.hasAttribute("data-pressed"),
+      scale: Number(getComputedStyle(b).scale.split(" ")[0]),
+      w: b.offsetWidth,
+      h: b.offsetHeight,
+      rect: Math.round(b.getBoundingClientRect().width),
+      inlineScale: b.style.scale,
+      inlineTranslate: b.style.translate,
     };
   })()`);
-  assert.deepEqual(
-    {
-      w: during.w,
-      h: during.h,
-      scale: during.scale,
-      translate: during.translate,
-    },
-    { w: box.w, h: box.h, scale: box.scale, translate: box.translate },
-    "форма не меняется при нажатии",
+
+  // отзыв есть — лёгкий масштаб; ширина не растягивается, inline-трансформа нет
+  assert.ok(
+    during.scale < 0.999 && during.scale > 0.9,
+    `лёгкий масштаб: ${during.scale}`,
   );
-  assert.equal(during.inlineScale, "", "нет inline scale");
-  assert.equal(during.inlineTranslate, "", "нет inline translate");
-  assert.equal(during.pressed, false, "нет press-состояния");
+  assert.equal(during.w, before.w, "раскладка не меняется");
+  assert.equal(during.h, before.h, "высота раскладки не меняется");
+  assert.ok(
+    Math.abs(during.rect / before.rect - during.scale) < 0.02,
+    `визуальная ширина = масштаб: ${during.rect}/${before.rect}`,
+  );
+  assert.equal(during.inlineScale, "", "без inline scale");
+  assert.equal(during.inlineTranslate, "", "форма не сдвигается");
   await release(page, point);
+  await page.waitFor(
+    `getComputedStyle(document.querySelector(".liquid-glass")).scale.startsWith("1")`,
+  );
   assert.deepEqual(page.errors, []);
   await page.close();
 });
